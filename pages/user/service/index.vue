@@ -24,8 +24,8 @@
 				:class="m.from === 'user' ? 'mine' : 'other'">
 				<view class="msg-block">
 					<view class="msg-line">
-						<view class="avatar" :class="m.from === 'user' ? 'mine-avatar' : 'other-avatar'">
-							<image v-if="m.from !== 'user' && brand.logo" class="avatar-img" :src="brand.logo" mode="aspectFill"></image>
+						<view class="avatar" :class="[m.from === 'user' ? 'mine-avatar' : 'other-avatar', (m.from !== 'user' && brand.logo) ? 'has-logo' : '']">
+							<image v-if="m.from !== 'user' && brand.logo" class="avatar-img" :src="brand.logo" mode="aspectFit"></image>
 							<text v-else>{{ avatarLetter(m) }}</text>
 						</view>
 						<view class="bubble" :class="bubbleClass(m)">
@@ -84,6 +84,19 @@
 					</view>
 				</view>
 				<view class="pending-send" :class="{ disabled: sending }" @click="sendPendingProduct">发送商品</view>
+			</view>
+			<view v-if="pendingOrder" class="pending-product">
+				<image v-if="pendingOrder.image" class="pending-thumb" :src="pendingOrder.image" mode="aspectFill"></image>
+				<view v-else class="pending-thumb order-thumb-empty">单</view>
+				<view class="pending-info">
+					<view class="pending-name">{{ pendingOrder.name }}</view>
+					<view class="pending-price">
+						￥{{ formatMoney(pendingOrder.price) }}
+						<text v-if="pendingOrder.stateText" class="pending-state">{{ pendingOrder.stateText }}</text>
+					</view>
+					<view class="pending-oid">订单号：{{ pendingOrder.oid }}</view>
+				</view>
+				<view class="pending-send" :class="{ disabled: sending }" @click="sendPendingOrder">发送订单</view>
 			</view>
 			<view class="input-row">
 				<view class="icon-btn" @click="toggleEmoji">
@@ -243,6 +256,9 @@
 				pendingPid: 0,
 				pendingProduct: null,
 				pendingProductLoading: false,
+				pendingOid: '',
+				pendingOrder: null,
+				pendingOrderLoading: false,
 				destroyed: false
 			}
 		},
@@ -265,6 +281,9 @@
 		onLoad(options) {
 			if (options && options.pid) {
 				this.pendingPid = Number(options.pid) || 0
+			}
+			if (options && options.oid) {
+				this.pendingOid = decodeURIComponent(String(options.oid))
 			}
 			loadBrand().then(brand => {
 				if (!this.destroyed) this.brand = brand
@@ -318,6 +337,7 @@
 					return
 				}
 				this.loadPendingProduct()
+				this.loadPendingOrder()
 				if (this.inited && this.storeId === storeId) {
 					await this.syncAfter()
 					return
@@ -783,6 +803,34 @@
 				const ok = await this.sendPayload({ type: 5, pid: this.pendingProduct.id })
 				if (ok) this.pendingProduct = null
 			},
+			loadPendingOrder() {
+				if (!this.pendingOid || this.pendingOrder || this.pendingOrderLoading) return
+				this.pendingOrderLoading = true
+				this.webapi.get('order/detail', { oid: this.pendingOid }, { silent: true }).then((res) => {
+					if (this.destroyed) return
+					if (res && res.code === 0 && res.data) {
+						const data = res.data
+						const goods = Array.isArray(data.goods) ? data.goods : []
+						const first = goods[0] || {}
+						const baseName = first.name || data.name || '订单'
+						const name = goods.length > 1 ? baseName + ' 等' + goods.length + '件' : baseName
+						this.pendingOrder = {
+							oid: String(data.order_number || data.oid || this.pendingOid),
+							name,
+							image: first.image || data.image || '',
+							price: Number(data.total || 0),
+							stateText: data.state_text || ''
+						}
+					}
+				}).catch(() => {}).finally(() => {
+					this.pendingOrderLoading = false
+				})
+			},
+			async sendPendingOrder() {
+				if (!this.pendingOrder || this.sending) return
+				const ok = await this.sendPayload({ type: 6, oid: this.pendingOrder.oid })
+				if (ok) this.pendingOrder = null
+			},
 			openOrders() {
 				this.showTools = false
 				this.showEmoji = false
@@ -1106,6 +1154,10 @@
 		background: #10B981;
 	}
 
+	.other-avatar.has-logo {
+		background: #F2F3F5;
+	}
+
 	.mine-avatar {
 		background: #EC4899;
 	}
@@ -1113,9 +1165,12 @@
 	.avatar-img {
 		width: 100%;
 		height: 100%;
+		box-sizing: border-box;
+		padding: 6rpx;
 	}
 
 	.bubble {
+		position: relative;
 		margin: 0 16rpx;
 		padding: 20rpx 24rpx;
 		border-radius: 28rpx;
@@ -1138,12 +1193,38 @@
 		color: #193B2D;
 	}
 
+	.bubble-other::before,
+	.bubble-mine::after {
+		content: '';
+		position: absolute;
+		top: 24rpx;
+		width: 0;
+		height: 0;
+		border-top: 12rpx solid transparent;
+		border-bottom: 12rpx solid transparent;
+	}
+
+	.bubble-other::before {
+		left: -14rpx;
+		border-right: 14rpx solid #fff;
+	}
+
+	.bubble-mine::after {
+		right: -14rpx;
+		border-left: 14rpx solid #E0F2EB;
+	}
+
 	.bubble-media {
 		padding: 0;
 		background: transparent;
 		border: none;
 		border-radius: 0;
 		box-shadow: none;
+	}
+
+	.bubble-media::before,
+	.bubble-media::after {
+		display: none;
 	}
 
 	.rich-text {
@@ -1422,6 +1503,22 @@
 
 	.pending-send.disabled {
 		background: #8FD6CF;
+	}
+
+	.pending-state {
+		margin-left: 12rpx;
+		font-size: 22rpx;
+		font-weight: 400;
+		color: #8A9099;
+	}
+
+	.pending-oid {
+		margin-top: 6rpx;
+		font-size: 20rpx;
+		color: #aaa;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.icon-btn {

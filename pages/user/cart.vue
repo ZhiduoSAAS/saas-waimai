@@ -140,9 +140,10 @@
 						this.list = res.list.map(item => {
 							return {
 								...item,
-								check: false
+								check: true
 							}
 						})
+						this.check = this.list.length > 0
 						enrichSkuNames(this, this.list)
 					})
 				}

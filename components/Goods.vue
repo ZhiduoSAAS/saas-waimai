@@ -104,7 +104,8 @@
 				align-items: center;
 				justify-content: space-between;
 				min-height: 104rpx;
-				padding: 0 20rpx 10rpx 0;
+				padding: 0 20rpx 10rpx 12rpx;
+				box-sizing: border-box;
 			}
 
 			.prices {
@@ -114,7 +115,7 @@
 
 			.price {
 				font-size: 17px;
-				padding-left:10rpx;
+				padding-left: 0;
 				color: #63be72;
 				display: flex;
 				align-items: center;
@@ -167,6 +168,8 @@
 			height: 40px;
 			max-height: 40px;
 			word-break: break-all;
+			padding: 12rpx 12rpx 0;
+			box-sizing: content-box;
 		}
 
 

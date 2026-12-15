@@ -103,6 +103,38 @@
 				const route = pages.length ? pages[pages.length - 1].route : ''
 				return ['pages/index', 'pages/product/type', 'pages/user/cart', 'pages/user/index'].indexOf(route) > -1
 			},
+			normalizeSkus(raw) {
+				const list = Array.isArray(raw) ? raw : []
+				return list.map(item => {
+					const sku = Object.assign({}, item || {})
+					const id = sku.sku_id
+					if (id === undefined || id === null || id === '') {
+						if (sku.id !== undefined && sku.id !== null && sku.id !== '') sku.sku_id = sku.id
+						else if (sku.skuId !== undefined && sku.skuId !== null && sku.skuId !== '') sku.sku_id = sku.skuId
+						else if (sku.goods_sku_id !== undefined && sku.goods_sku_id !== null && sku.goods_sku_id !== '') sku.sku_id = sku.goods_sku_id
+					}
+					return sku
+				})
+			},
+			resolveSkuId(sku, data) {
+				if (sku) {
+					const values = [sku.sku_id, sku.id, sku.skuId, sku.goods_sku_id]
+					for (let i = 0; i < values.length; i++) {
+						if (values[i] !== undefined && values[i] !== null && values[i] !== '') return values[i]
+					}
+				}
+				if (data) {
+					const values = [data.sku_id, data.skuId, data.default_sku_id]
+					for (let i = 0; i < values.length; i++) {
+						if (values[i] !== undefined && values[i] !== null && values[i] !== '') return values[i]
+					}
+				}
+				return ''
+			},
+			resolvePid() {
+				const pid = Number(this.pid) || Number(this.data && (this.data.id || this.data.pid || this.data.goods_id)) || 0
+				return pid
+			},
 			async load() {
 				this.safeAreaInsetBottom = !this.isTabPage()
 				uni.showLoading({
@@ -110,20 +142,42 @@
 				})
 				let res = await this.webapi.post("product/norms", {
 					pid: this.pid
-				});
-				if (res.code != 0) {
+				}, { silent: true })
+				let data = (res && res.code === 0 && res.data) ? res.data : null
+				let skus = this.normalizeSkus(data && data.skus)
+				// 规格接口未返回规格时回退商品详情，避免下单/加购缺少 sku_id
+				if (!skus.length) {
+					const detail = await this.webapi.post("product/index", { pid: this.pid }, { silent: true })
+					if (detail && detail.code === 0 && detail.data) {
+						data = Object.assign({}, data || {}, detail.data)
+						skus = this.normalizeSkus(detail.data.skus)
+					}
+				}
+				uni.hideLoading()
+				if (!data) {
 					uni.showToast({
-						title: res.errmsg || '系统繁忙',
+						title: (res && (res.errmsg || res.msg)) || '系统繁忙',
 						icon: 'none'
 					})
 					return false
 				}
-				uni.hideLoading()
-				this.thumb=res.data.thumb
-				this.data = res.data;
-				this.index = 0;
+				if (!skus.length) {
+					const fallbackId = this.resolveSkuId({}, data)
+					if (fallbackId !== '') {
+						skus = [{
+							sku_id: fallbackId,
+							name: '默认规格',
+							price: data.price,
+							act_price: data.act_price,
+							image: data.thumb || ''
+						}]
+					}
+				}
+				data = Object.assign({}, data, { skus })
+				this.thumb = data.thumb || ''
+				this.data = data;
+				this.index = skus.length ? 0 : -1;
 				// 单规格商品无需选择规格，直接执行对应动作
-				const skus = res.data.skus || []
 				if (skus.length === 1) {
 					if (this.action === 'buy') {
 						this.buy()
@@ -145,11 +199,16 @@
 			},
 			async cart(){
 				// 先同步取出参数，避免弹窗关闭后父组件把 pid 重置为 0
-				const pid = this.pid
+				const pid = this.resolvePid()
 				const sku = (this.data.skus || [])[this.index] || {}
+				const skuId = this.resolveSkuId(sku, this.data)
 				const num = this.value
+				if (!pid || skuId === '') {
+					uni.showToast({ title: '缺少商品或规格', icon: 'none' })
+					return
+				}
 				if(await this.webapi.checkLogin()){
-					this.webapi.post("order/cart",{action:'op',pid:pid,sku_id:sku.sku_id,num:num}).then((res)=>{
+					this.webapi.post("order/cart",{action:'op',pid:pid,sku_id:skuId,num:num}).then((res)=>{
 						if(res && res.code === 0){
 							uni.showToast({
 								title:'成功添加到购物车',icon:'none'
@@ -170,11 +229,16 @@
 			},
 			async buy(){
 				// 先同步取出参数，避免弹窗关闭后父组件把 pid 重置为 0
-				const pid = this.pid
+				const pid = this.resolvePid()
 				const sku = (this.data.skus || [])[this.index] || {}
+				const skuId = this.resolveSkuId(sku, this.data)
 				const num = this.value
+				if (!pid || skuId === '') {
+					uni.showToast({ title: '缺少商品或规格', icon: 'none' })
+					return
+				}
 				if(await this.webapi.checkLogin()){
-					var data=[{'pid':pid,sku_id:sku.sku_id,num:num,act_id:sku.act_id||0}];
+					var data=[{'pid':pid,sku_id:skuId,num:num,act_id:sku.act_id||0}];
 					uni.navigateTo({
 						url:'/pages/user/order/create?data='+JSON.stringify(data),
 					})

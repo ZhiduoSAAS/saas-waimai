@@ -4,13 +4,17 @@ import webapi from './webapi.js'
 // 在线客服：进入小程序内置客服会话
 export function openOnlineService(options) {
 	const pid = options && Number(options.pid) ? Number(options.pid) : 0
+	const oid = options && options.oid ? String(options.oid) : ''
+	const query = []
+	if (pid) query.push('pid=' + pid)
+	if (oid) query.push('oid=' + encodeURIComponent(oid))
 	webapi.checkLogin(true).then((logged) => {
 		if (!logged) {
 			uni.showToast({ title: '请先登录', icon: 'none' })
 			uni.navigateTo({ url: '/pages/user/account/login' })
 			return
 		}
-		uni.navigateTo({ url: '/pages/user/service/index' + (pid ? '?pid=' + pid : '') })
+		uni.navigateTo({ url: '/pages/user/service/index' + (query.length ? '?' + query.join('&') : '') })
 	})
 }
 

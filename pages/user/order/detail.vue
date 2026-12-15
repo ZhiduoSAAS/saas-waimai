@@ -52,6 +52,17 @@
 			</view>
 		</view>
 
+		<view class="card service-card" @click="openService">
+			<view class="service-icon">
+				<u-icon name="chat" size="20" color="#63be72"></u-icon>
+			</view>
+			<view class="service-main">
+				<view class="service-title">在线客服</view>
+				<view class="service-desc">订单问题可直接咨询客服</view>
+			</view>
+			<u-icon name="arrow-right" size="14" color="#bbb"></u-icon>
+		</view>
+
 		<view class="card delivery-card" v-if="order.delivery">
 			<view class="delivery-head">
 				<view class="provider">{{ order.delivery.provider_name || '配送信息' }}</view>
@@ -162,6 +173,7 @@
 <script>
 	import { toast } from '../../../common/js/function'
 	import { enrichSkuNames, skuLabel as skuText } from '@/common/js/sku.js'
+	import { openOnlineService } from '../../../common/js/service.js'
 
 	export default {
 		data() {
@@ -293,6 +305,10 @@
 					phoneNumber: this.order.store.phone,
 					fail: () => {}
 				})
+			},
+			openService() {
+				const oid = this.order.order_number || this.order.oid || this.oid
+				openOnlineService(oid ? { oid } : {})
 			},
 			callRider() {
 				if(!this.order.delivery || !this.order.delivery.rider_phone) return
@@ -450,6 +466,40 @@
 	.store-main {
 		flex: 1;
 		min-width: 0;
+	}
+
+	.service-card {
+		display: flex;
+		align-items: center;
+	}
+
+	.service-icon {
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: 50%;
+		background: #e0f2e3;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		margin-right: 20rpx;
+	}
+
+	.service-main {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.service-title {
+		font-size: 30rpx;
+		font-weight: 600;
+		color: #333;
+	}
+
+	.service-desc {
+		margin-top: 6rpx;
+		font-size: 24rpx;
+		color: #999;
 	}
 
 	.store-name {

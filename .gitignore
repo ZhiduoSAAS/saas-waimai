@@ -1,0 +1,12 @@
+node_modules/
+unpackage/
+.hbuilderx/
+.DS_Store
+
+dist/
+
+# 本地租户凭据
+common/js/tenant.local*.js
+
+# 编辑器本地配置
+.vscode/

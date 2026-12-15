@@ -1,0 +1,177 @@
+{
+	"easycom": {
+		"autoscan": true,
+		"custom": {
+			"^u-(.*)": "uview-ui/components/u-$1/u-$1.vue"
+		}
+	},
+	"pages": [
+		{
+			"path": "pages/index",
+			"style": {
+				"navigationBarTitleText": "首页",
+				"navigationStyle": "custom",
+				"enablePullDownRefresh": true,
+				"backgroundTextStyle": "dark"
+			}
+		},{
+			"path": "pages/product/type",
+			"style": {
+				"navigationBarTitleText": "分类",
+				"navigationStyle": "custom"
+			}
+		},{
+			"path": "pages/user/cart",
+			"style": {
+				"navigationBarTitleText": "购花篮",
+				"navigationStyle": "custom"
+			}
+		},{
+			"path": "pages/user/index",
+			"style": {
+				"navigationBarTitleText": "我的"
+			}
+		},{
+			"path": "pages/user/address/edit",
+			"style": {
+				"navigationBarTitleText": "编辑地址"
+			}
+		},{
+			"path": "pages/product/index",
+			"style": {
+				"navigationBarTitleText": "产品"
+			}
+		},{
+			"path": "pages/user/order/create",
+			"style": {
+				"navigationBarTitleText": "购买"
+			}
+		},{
+			"path": "pages/user/order/index",
+			"style": {
+				"navigationBarTitleText": "我的订单",
+				"enablePullDownRefresh": true,
+				"backgroundTextStyle": "dark"
+			}
+		},{
+			"path": "pages/user/order/detail",
+			"style": {
+				"navigationBarTitleText": "订单详情"
+			}
+		},{
+			"path": "pages/user/order/refund",
+			"style": {
+				"navigationBarTitleText": "申请退款"
+			}
+		},{
+			"path": "pages/user/account/login",
+			"style": {
+				"navigationBarTitleText": "登录"
+			}
+		},{
+			"path": "pages/user/property/balance",
+			"style": {
+				"navigationBarTitleText": "我的钱包"
+			}
+		},{
+			"path": "pages/user/property/points",
+			"style": {
+				"navigationBarTitleText": "积分明细"
+			}
+		},{
+			"path": "pages/user/property/recharge",
+			"style": {
+				"navigationBarTitleText": "余额充值"
+			}
+		},{
+			"path": "pages/user/property/coupons",
+			"style": {
+				"navigationBarTitleText": "我的优惠券"
+			}
+		},{
+			"path": "pages/user/order/greetings",
+			"style": {
+				"navigationBarTitleText": "贺卡内容"
+			}
+		},{
+			"path": "pages/user/order/notes",
+			"style": {
+				"navigationBarTitleText": "添加备注"
+			}
+		},{
+			"path": "pages/user/order/pay",
+			"style": {
+				"navigationBarTitleText": "订单支付"
+			}
+		},{
+			"path": "pages/user/invite/index",
+			"style": {
+				"navigationBarTitleText": "邀请好友"
+			}
+		},{
+			"path": "pages/user/about/index",
+			"style": {
+				"navigationBarTitleText": "关于我们"
+			}
+		},{
+			"path": "pages/error/index",
+			"style": {
+				"navigationBarTitleText": "提示"
+			}
+		},{
+			"path" : "pages/user/tools/fapiao",
+			"style" : 
+			{
+				"navigationBarTitleText" : "我的发票"
+			}
+		},
+		{
+			"path" : "pages/user/tools/sfinvo_set2",
+			"style" :
+			{
+				"navigationBarTitleText" : "申请开票"
+			}
+		},{
+			"path" : "pages/store/index",
+			"style" :
+			{
+				"navigationBarTitleText" : "选择门店"
+			}
+		}
+	],
+	"tabBar": {
+		"color": "#999999",
+		"selectedColor": "#FF4746",
+		"borderStyle": "black",
+		"backgroundColor": "#fff",
+		"list": [{
+			"pagePath": "pages/index",
+			"iconPath": "/static/images/tabBar/home.png",
+			"selectedIconPath": "/static/images/tabBar/home-active.png",
+			"text": "首页"
+		}, {
+			"pagePath": "pages/product/type",
+			"iconPath": "/static/images/tabBar/type.png",
+			"selectedIconPath": "/static/images/tabBar/type-active.png",
+			"text": "分类"
+		}, {
+			"pagePath": "pages/user/cart",
+			"iconPath": "/static/images/tabBar/cart.png",
+			"selectedIconPath": "/static/images/tabBar/cart-active.png",
+			"text": "购花篮"
+		}, {
+			"pagePath": "pages/user/index",
+			"iconPath": "/static/images/tabBar/my.png",
+			"selectedIconPath": "/static/images/tabBar/my-active.png",
+			"text": "我的"
+		}
+		]
+	},
+	"globalStyle": {
+		"navigationBarTextStyle": "black",
+		"navigationBarTitleText": "塞墨勒鲜花",
+		"navigationBarBackgroundColor": "#F8F8F8",
+		"backgroundColor": "#F8F8F8"
+	},
+	"uniIdRouter": {}
+}

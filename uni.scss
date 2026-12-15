@@ -1,0 +1,10 @@
+@import 'uview-ui/theme.scss';
+page{
+	background: #F7F8FA;	
+}
+.app{padding:20rpx;}
+em,span,del{display: inline-block;}
+
+::v-deep .uni-system-preview-image{z-index: 999999;}
+uni-button::after{border:none}
+

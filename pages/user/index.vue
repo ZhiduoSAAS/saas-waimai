@@ -29,8 +29,11 @@
 				<view style="display: flex;align-items: center;color: #888;width: 100rpx;cursor: pointer" @click="to('./order/index',true)">更多<u-icon name="arrow-right" color="#888" size="14"></u-icon></view>
 			</view>
 			<view class="icons">
-				<u-icon :label="res" labelPos='bottom'  @click="to('./order/index?status='+res,true)" labelSize="24rpx" width='30' height='30' space='20rpx'
-					:name="'/static/images/orders/'+i+'.png?'" v-for="(res,i) in orders" :key="i"></u-icon>
+				<view class="order-icon-wrap" v-for="(res,i) in orders" :key="i" @click="to('./order/index?status='+res,true)">
+					<u-icon :label="res" labelPos='bottom' labelSize="24rpx" width='30' height='30' space='20rpx'
+						:name="'/static/images/orders/'+i+'.png?'"></u-icon>
+					<text v-if="orderCount(res) > 0" class="order-badge">{{ orderCount(res) > 99 ? '99+' : orderCount(res) }}</text>
+				</view>
 			</view>
 		</view>
 		<view class="tools bgfff">
@@ -118,6 +121,7 @@
 					{name:'优惠券',value:0,'page':'/pages/user/property/coupons'}
 				],
 				orders:['待付款','待发货','配送中','已完成','售后'],
+				orderCounts: {},
 				user:[
 					// {name:'视频转区',icon:'video','page':''},
 					{name:'我的发票',icon:'file-text','color':'#5B8FF9','bg':'#EFF5FF','page':'tools/fapiao','auth':true},
@@ -144,6 +148,9 @@
 			// 未登录时只展示“请先登录”，不发起需要登录的请求
 			if(await this.chkLogin()){
 				this.getInfo()
+				this.getOrderCounts()
+			} else {
+				this.orderCounts = {}
 			}
 		},
 		
@@ -161,6 +168,24 @@
 			}
 		},
 		methods: {
+			orderCount(name) {
+				const keys = {
+					'待付款': 'pending_pay',
+					'待发货': 'pending_ship',
+					'配送中': 'delivering',
+					'已完成': 'completed',
+					'售后': 'after_sale'
+				}
+				const key = keys[name]
+				return key ? Number(this.orderCounts[key] || 0) : 0
+			},
+			getOrderCounts() {
+				this.webapi.get('order/counts', {}, { silent: true }).then((res) => {
+					if (res && res.code === 0 && res.data) {
+						this.orderCounts = res.data
+					}
+				}).catch(() => {})
+			},
 
 			getInfo(){
 				this.webapi.post("user/profile", {}, { silent: true }).then( (res) => {
@@ -422,11 +447,30 @@
 			flex-wrap: wrap;
 			justify-content: space-around;
 			padding:20rpx 0 30rpx;
-			.u-icon{
-			width: 20%;
-			cursor: pointer;
-			margin-bottom:0
-		}}
+			.order-icon-wrap{
+				width: 20%;
+				position: relative;
+				display: flex;
+				justify-content: center;
+				cursor: pointer;
+				.u-icon{ width: auto; margin-bottom: 0; }
+			}
+			.order-badge{
+				position: absolute;
+				top: 0;
+				right: 16rpx;
+				min-width: 28rpx;
+				height: 28rpx;
+				line-height: 28rpx;
+				padding: 0 8rpx;
+				box-sizing: border-box;
+				border-radius: 14rpx;
+				background: #FF4746;
+				color: #fff;
+				font-size: 20rpx;
+				text-align: center;
+			}
+		}
 		.env{
 			margin-top:20rpx;
 			padding:24rpx 20rpx 28rpx;

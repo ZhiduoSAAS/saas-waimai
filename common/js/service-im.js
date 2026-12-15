@@ -26,6 +26,7 @@ const SERVER_EVENT_IDS = [0x80, 0x81, 0x82, 0xAB, 0xAC]
 const REQUEST_TIMEOUT = 15000
 const HEARTBEAT_INTERVAL = 20000
 const HEARTBEAT_TIMEOUT = 60000
+const CURSOR_KEY = 'uni.service.cursor'
 
 let socketTask = null
 let status = 'disconnected'
@@ -36,6 +37,7 @@ let heartbeatTimer = null
 let lastHeartbeatAt = 0
 let manualStop = true
 let requestSeq = 0
+let catchupRunning = false
 
 const listeners = {}
 const pending = {}
@@ -199,19 +201,65 @@ function handleResult(fields) {
 	item.reject(err)
 }
 
+function readCursor() {
+	return Number(uni.getStorageSync(CURSOR_KEY)) || 0
+}
+
+function writeCursor(id) {
+	const value = Number(id) || 0
+	if (value > readCursor()) uni.setStorageSync(CURSOR_KEY, value)
+}
+
+function noteMessageList(data) {
+	const list = (data && data.list) || []
+	let maxID = 0
+	list.forEach((item) => {
+		const id = Number(item && item.id) || 0
+		if (id > maxID) maxID = id
+	})
+	if (maxID) writeCursor(maxID)
+}
+
+function emitServiceNotify(payload, message, storeName) {
+	if (!message || message.from !== 'service' || message.recalled || Number(message.msg_status) === 2) return
+	if (isChatPage()) return
+	uni.$emit('service:notify', {
+		storeId: Number(payload && (payload.store_id || payload.poi_id)) || 0,
+		message,
+		preview: servicePreview(message),
+		storeName: storeName || (payload && (payload.poi_name || payload.store_name)) || ''
+	})
+}
+
 function handleWaimaiMessage(text) {
 	const payload = parseData(text)
 	if (!payload) return
 	const message = payload.message || null
-	if (message && message.from === 'service' && !message.recalled && !isChatPage()) {
-		uni.$emit('service:notify', {
-			storeId: payload.store_id || payload.poi_id || 0,
-			message,
-			preview: servicePreview(message),
-			storeName: payload.poi_name || payload.store_name || ''
-		})
-	}
+	if (message && message.id) writeCursor(message.id)
+	emitServiceNotify(payload, message)
 	emitLocal('waimai:message', payload)
+}
+
+function catchupServiceMessages() {
+	if (catchupRunning || !readToken() || isChatPage()) return
+	const store = uni.getStorageSync('uni.store') || {}
+	const storeId = Number(store.store_id) || 0
+	const cursor = readCursor()
+	if (!storeId || !cursor) return
+	catchupRunning = true
+	imOpen(storeId).then((opened) => {
+		return imMessages(storeId, { mode: 'after', cursor, limit: 30 }).then((data) => {
+			const list = (data && data.list) || []
+			let latest = null
+			list.forEach((item) => {
+				if (item && item.from === 'service' && !item.recalled && Number(item.msg_status) !== 2) latest = item
+			})
+			const storeName = (opened && opened.store && opened.store.name) || store.name || ''
+			emitServiceNotify({ store_id: storeId }, latest, storeName)
+		})
+	}).catch(() => {}).finally(() => {
+		catchupRunning = false
+	})
 }
 
 function handleFrame(buffer) {
@@ -323,6 +371,7 @@ export function connectImSocket() {
 				resolve()
 			}
 			emitLocal('socket:ready', {})
+			catchupServiceMessages()
 		})
 		task.onMessage((res) => {
 			if (socketTask !== task) return
@@ -420,6 +469,9 @@ export function imMessages(storeId, options) {
 		mode: String(value.mode || 'latest'),
 		cursor: Number(value.cursor) || 0,
 		limit: Number(value.limit) || 30
+	}).then((data) => {
+		noteMessageList(data)
+		return data
 	})
 }
 

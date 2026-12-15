@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<view class="balance-card">
 			<view class="label">可用优惠券</view>
 			<view class="num">{{ coupons.length }}</view>

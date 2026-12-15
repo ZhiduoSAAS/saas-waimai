@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<u-icon name="error-circle" size="56" color="#FF8A00"></u-icon>
 		<view class="title">服务暂不可用</view>
 		<view class="desc">{{ msg }}</view>

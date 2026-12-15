@@ -137,6 +137,12 @@
 			{
 				"navigationBarTitleText" : "选择门店"
 			}
+		},{
+			"path" : "pages/user/service/index",
+			"style" :
+			{
+				"navigationBarTitleText" : "在线客服"
+			}
 		}
 	],
 	"tabBar": {

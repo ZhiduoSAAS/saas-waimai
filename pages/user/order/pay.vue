@@ -1,5 +1,6 @@
 <template>
 	<view class="pay-page">
+		<service-notify />
 		<view class="pay-card">
 			<view class="pay-label">订单支付</view>
 			<view class="pay-price"><text class="pay-unit">￥</text>{{ pay_price }}</view>

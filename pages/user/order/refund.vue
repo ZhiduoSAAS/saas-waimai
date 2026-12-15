@@ -1,5 +1,6 @@
 <template>
 	<view class="refund-page">
+		<service-notify />
 		<view class="card">
 			<view class="card-title">退款原因</view>
 			<view class="reason" v-for="r in reasons" :key="r.code" @click="selectReason(r)">

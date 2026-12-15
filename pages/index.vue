@@ -1,5 +1,6 @@
 <template>
 	<view>
+		<service-notify />
 		<nav-bar title="首页">
 			<store-switch @change="onStoreChange"></store-switch>
 		</nav-bar>

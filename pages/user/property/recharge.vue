@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<view class="balance-card">
 			<view class="label">当前余额</view>
 			<view class="num">￥{{ info.balance || '0.00' }}</view>

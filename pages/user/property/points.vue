@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<view class="balance-card">
 			<view class="label">我的积分</view>
 			<view class="num">{{ info.points || 0 }}</view>

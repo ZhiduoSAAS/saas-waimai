@@ -1,5 +1,6 @@
 <template>
 	<view class="content">
+		<service-notify />
 		<view class="logo">
 			<image :src="brand.logo" mode=""></image>
 		</view>
@@ -55,6 +56,7 @@
 							'icon': 'none'
 						})
 						uni.setStorageSync('uni.token', r.data.token)
+						uni.removeStorageSync('uni.service.cursor')
 						uni.setStorageSync('uni.login', true)
 						if(r.data.user && r.data.user.invite_code){
 							uni.setStorageSync('uni.inviteCode', r.data.user.invite_code)
@@ -84,6 +86,7 @@
 							'icon': 'none'
 						})
 						uni.setStorageSync('uni.token', r.data.token)
+						uni.removeStorageSync('uni.service.cursor')
 						uni.setStorageSync('uni.login',true)
 						if(r.data.user && r.data.user.invite_code){
 							uni.setStorageSync('uni.inviteCode', r.data.user.invite_code)

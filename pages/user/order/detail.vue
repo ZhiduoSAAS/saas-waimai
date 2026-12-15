@@ -1,5 +1,6 @@
 <template>
 	<view class="detail-page">
+		<service-notify />
 		<view class="status-card">
 			<view class="state">{{ order.state_text || '订单详情' }}</view>
 			<view class="sub" v-if="order.delivery && order.delivery.status_text">配送进度：{{ order.delivery.status_text }}</view>

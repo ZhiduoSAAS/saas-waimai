@@ -1,5 +1,6 @@
 <template>
 	<view class="app user">
+		<service-notify />
 		<view class="loginok" v-if="islogin">
 			<image :src="profile.avatar || brand.logo" mode=""></image>
 			<view class="user-info">
@@ -8,7 +9,7 @@
 					<text v-if="profile.mobile">{{profile.mobile}}</text>
 					<button v-else class="bind-phone" open-type="getPhoneNumber" hover-class="none" @getphonenumber="onGetPhoneNumber">绑定手机号</button>
 					<text class="sep" v-if="needProfile">|</text>
-					<view class="bind-phone" v-if="needProfile" @click="getProfileInfo">获取昵称头像</view>
+					<view class="bind-phone" v-if="needProfile" @click="openProfileEdit">完善资料</view>
 				</view>
 			</view>
 		</view>
@@ -59,6 +60,33 @@
 		<norms :pid='pid' @close='normsClose'></norms>
 		
 		<u-back-top :scroll-top="scrollTop"></u-back-top>
+
+		<u-popup :show="editShow" mode="bottom" round="20" @close="editShow = false">
+			<view class="profile-edit">
+				<view class="edit-title">完善资料</view>
+				<view class="edit-row">
+					<text class="edit-label">头像</text>
+					<!-- #ifdef MP-WEIXIN -->
+					<button class="avatar-btn" open-type="chooseAvatar" hover-class="none" @chooseavatar="onChooseAvatar">
+						<image class="avatar-preview" :src="editAvatar || profile.avatar || brand.logo" mode="aspectFill"></image>
+					</button>
+					<!-- #endif -->
+					<!-- #ifndef MP-WEIXIN -->
+					<view class="avatar-btn" @click="chooseAvatarH5">
+						<image class="avatar-preview" :src="editAvatar || profile.avatar || brand.logo" mode="aspectFill"></image>
+					</view>
+					<!-- #endif -->
+				</view>
+				<view class="edit-row">
+					<text class="edit-label">昵称</text>
+					<input class="nick-input" type="nickname" v-model="editNickname" maxlength="20" placeholder="请输入昵称" />
+				</view>
+				<view class="edit-actions">
+					<view class="edit-btn ghost" @click="editShow = false">取消</view>
+					<view class="edit-btn primary" @click="saveProfileEdit">{{ saving ? '保存中...' : '保存' }}</view>
+				</view>
+			</view>
+		</u-popup>
 	</view>
 </template>
 
@@ -69,6 +97,7 @@
 	import { API_ENVIRONMENTS, getApiEnv, setApiEnv, clearEnvStorage, isReleaseBuild } from '@/common/js/tenant.config.js'
 	import { showServiceSheet } from '@/common/js/service.js'
 	import { cachedBrand, loadBrand } from '@/common/js/brand.js'
+	import { uploadMedia } from '@/common/js/upload.js'
 	export default {
 		components: {
 			Goods,Norms,goodslike
@@ -76,6 +105,11 @@
 		data() {
 			return {
 				brand: cachedBrand(),
+				editShow: false,
+				editAvatar: '',
+				editAvatarPath: '',
+				editNickname: '',
+				saving: false,
 				islogin:false,
 				products:[],pid:0,
 				property: [
@@ -183,42 +217,60 @@
 					uni.showToast({title: res.errmsg || res.msg || '绑定失败', icon:'none'})
 				})
 			},
-			// 一键获取微信昵称、头像并保存
-			getProfileInfo(){
-				// #ifdef MP-WEIXIN
-				uni.getUserProfile({
-					desc: '用于完善会员资料',
-					success: (res) => {
-						const info = res.userInfo || {}
-						this.saveProfile({ nickname: info.nickName, avatar: info.avatarUrl })
-					},
-					fail: () => {}
-				})
-				// #endif
-				// #ifndef MP-WEIXIN
-				uni.showToast({ title: '请在微信小程序中使用', icon: 'none' })
-				// #endif
+			openProfileEdit(){
+				this.editNickname = this.profile.nickname || ''
+				this.editAvatar = this.profile.avatar || ''
+				this.editAvatarPath = ''
+				this.editShow = true
 			},
-			saveProfile(data){
-				const payload = {
-					nickname: (data && (data.nickname || data.nickName)) || '',
-					avatar: (data && (data.avatar || data.avatarUrl)) || ''
-				}
-				if(!payload.nickname && !payload.avatar){
-					uni.showToast({ title: '未获取到昵称或头像', icon: 'none' })
+			onChooseAvatar(e){
+				const url = e && e.detail && e.detail.avatarUrl
+				if(!url) return
+				this.editAvatarPath = url
+				this.editAvatar = url
+			},
+			chooseAvatarH5(){
+				uni.chooseImage({
+					count: 1,
+					success: res => {
+						const path = res.tempFilePaths && res.tempFilePaths[0]
+						if(!path) return
+						this.editAvatarPath = path
+						this.editAvatar = path
+					}
+				})
+			},
+			async saveProfileEdit(){
+				if(this.saving) return
+				const nickname = (this.editNickname || '').trim()
+				if(!nickname && !this.editAvatarPath){
+					uni.showToast({ title: '请填写昵称或选择头像', icon: 'none' })
 					return
 				}
+				this.saving = true
 				uni.showLoading({ title: '保存中...' })
-				this.webapi.post('user/profile-complete', payload).then(res => {
-					uni.hideLoading()
-					if(res.code === 0){
-						if(payload.nickname) this.$set(this.profile, 'nickname', payload.nickname)
-						if(payload.avatar) this.$set(this.profile, 'avatar', payload.avatar)
-						uni.showToast({ title: '已更新', icon: 'none' })
+				try {
+					let avatar = ''
+					if(this.editAvatarPath){
+						avatar = await uploadMedia(this.editAvatarPath, 'jpg')
+					}
+					const payload = { nickname }
+					if(avatar) payload.avatar = avatar
+					const res = await this.webapi.post('user/profile-complete', payload)
+					if(res.code !== 0){
+						uni.showToast({ title: res.msg || res.errmsg || '保存失败', icon: 'none' })
 						return
 					}
-					uni.showToast({ title: res.errmsg || res.msg || '保存失败', icon: 'none' })
-				})
+					if(nickname) this.$set(this.profile, 'nickname', nickname)
+					if(avatar) this.$set(this.profile, 'avatar', avatar)
+					this.editShow = false
+					uni.showToast({ title: '已更新', icon: 'none' })
+				} catch (err) {
+					uni.showToast({ title: (err && err.message) || '上传失败', icon: 'none' })
+				} finally {
+					uni.hideLoading()
+					this.saving = false
+				}
 			},
 
 
@@ -395,6 +447,82 @@
 					.dot{border-color:#FF4746;background:#FF4746;}
 					.env-name{color:#FF4746;}
 				}
+			}
+		}
+	}
+
+	.profile-edit {
+		padding: 30rpx 30rpx 40rpx;
+
+		.edit-title {
+			text-align: center;
+			font-size: 32rpx;
+			font-weight: 600;
+			margin-bottom: 30rpx;
+		}
+
+		.edit-row {
+			display: flex;
+			align-items: center;
+			padding: 20rpx 0;
+			border-bottom: 1rpx solid #f2f2f2;
+		}
+
+		.edit-label {
+			width: 120rpx;
+			color: #666;
+			font-size: 28rpx;
+		}
+
+		.avatar-btn {
+			width: 110rpx;
+			height: 110rpx;
+			padding: 0;
+			margin: 0;
+			line-height: 1;
+			background: transparent;
+			border-radius: 50%;
+			overflow: hidden;
+
+			&::after {
+				border: none;
+			}
+
+			.avatar-preview {
+				width: 110rpx;
+				height: 110rpx;
+				border-radius: 50%;
+			}
+		}
+
+		.nick-input {
+			flex: 1;
+			font-size: 28rpx;
+			text-align: right;
+		}
+
+		.edit-actions {
+			display: flex;
+			gap: 20rpx;
+			margin-top: 40rpx;
+		}
+
+		.edit-btn {
+			flex: 1;
+			height: 84rpx;
+			line-height: 84rpx;
+			text-align: center;
+			border-radius: 42rpx;
+			font-size: 30rpx;
+
+			&.ghost {
+				background: #f5f5f5;
+				color: #666;
+			}
+
+			&.primary {
+				background: #63be72;
+				color: #fff;
 			}
 		}
 	}

@@ -1,5 +1,6 @@
 <template>
 	<view class="app">
+		<service-notify />
 		<view class="tip">
 			<u-alert description="请您确认内容，提交订单后建议联系客服修改哦~"></u-alert>
 		</view>

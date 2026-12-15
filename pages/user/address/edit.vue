@@ -1,5 +1,6 @@
 <template>
 	<view class="app">
+		<service-notify />
 		<view class="addr-top">
 			<map class="map" :longitude="mapLng" :latitude="mapLat" :scale="16" :markers="markers"></map>
 			<view class="mapbox">

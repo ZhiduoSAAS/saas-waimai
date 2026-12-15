@@ -1,5 +1,6 @@
 <template>
 	<view class="create">
+		<service-notify />
 		<view class="address">
 			<view style="display: flex;justify-content: center;">
 				<view style="width:50%;background-color: #fff;line-height: 80rpx;border-top-left-radius: 10rpx;display: flex;justify-content: center;position: relative;" v-if="type==0">

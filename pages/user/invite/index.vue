@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<!-- 邀请卡片 -->
 		<view class="hero">
 			<view class="hero-circle c1"></view>

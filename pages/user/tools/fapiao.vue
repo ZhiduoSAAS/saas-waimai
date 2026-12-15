@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<!-- 汇总 -->
 		<view class="summary">
 			<view class="summary-item">

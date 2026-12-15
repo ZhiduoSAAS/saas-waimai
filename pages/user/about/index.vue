@@ -1,5 +1,6 @@
 <template>
 	<view class="page">
+		<service-notify />
 		<view class="brand">
 			<image class="logo" :src="brand.logo" mode="aspectFill"></image>
 			<view class="brand-name">{{ brand.name }}</view>

@@ -72,7 +72,8 @@ const normalize = (action, result) => {
 // 商品、购物车与下单都按当前门店取数，未显式传 store_id 时用本地选择的门店
 const storeScopedActions = [
 	'product/type', 'product/list', 'product/index', 'product/norms',
-	'order/cart', 'order/precreate', 'order/create', 'store/delivery-rule'
+	'order/cart', 'order/precreate', 'order/create', 'store/delivery-rule',
+	'service/session', 'service/messages', 'service/send', 'service/read', 'service/orders'
 ]
 
 const storeKey = 'uni.store'
@@ -177,6 +178,7 @@ const request = async (action, method, params, options) => {
 					toMerchantDisabled(result.msg)
 				} else if (result.code === 4001) {
 					uni.removeStorageSync(tokenKey)
+					uni.removeStorageSync('uni.service.cursor')
 					uni.setStorageSync('uni.login', false)
 					// 静默模式下只清理登录态，不强制跳转登录页
 					if (!options || !options.silent) {
@@ -186,7 +188,9 @@ const request = async (action, method, params, options) => {
 				resolve(normalize(action, result))
 			},
 			fail: () => {
-				uni.showToast({ title: '当前网络不可用，请检查网络', icon: 'none' })
+				if (!options || !options.silent) {
+					uni.showToast({ title: '当前网络不可用，请检查网络', icon: 'none' })
+				}
 				resolve(normalize(action, { code: 10002, msg: '系统繁忙', data: {} }))
 			}
 		})

@@ -1,5 +1,6 @@
 <template>
 	<view class="store-page">
+		<service-notify />
 		<view class="list" v-if="stores.length">
 			<view class="item" v-for="s in stores" :key="s.store_id" @click="choose(s)">
 				<view class="info">

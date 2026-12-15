@@ -1,5 +1,6 @@
 <template>
 	<view>
+		<service-notify />
 		<view class="product">
 			<u-swiper :list='data.images' height="400px" :loading='false' radius='0' indicator indicatorActiveColor='#F79507'
 				indicatorInactiveColor='#fff' indicatorMode='line'></u-swiper>

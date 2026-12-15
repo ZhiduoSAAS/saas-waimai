@@ -1,5 +1,6 @@
 <template>
 	<view>
+		<service-notify />
 		<view class="cont">
 			<view>
 				<u-gap height="10" ></u-gap>

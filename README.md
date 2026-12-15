@@ -27,8 +27,11 @@
 │   ├── tenant.config.js    # 环境配置（正式/测试）、按环境加载租户凭据、缓存清理
 │   ├── tenant.local.example.js  # 本地凭据示例（复制为 tenant.local.js 使用）
 │   ├── webapi.js           # 请求封装：签名、登录态、门店自动选择、错误码处理
-│   ├── brand.js            # 品牌/客服等后台配置与文案
-│   ├── service.js          # 在线客服、电话客服弹层
+│   ├── brand.js            # 品牌等后台配置与文案
+│   ├── service.js          # 在线客服入口、电话客服弹层
+│   ├── service-im.js       # 客服消息轮询与顶部预览通知
+│   ├── emoji.js            # 美团表情库（本地图片）与文本表情节点
+│   ├── upload.js           # 图片/视频/语音上传 COS
 │   ├── sku.js              # 规格名补全、规格展示工具
 │   └── uQRCode.js          # 二维码工具
 ├── components/             # 公共组件
@@ -61,6 +64,7 @@
 │   ├── user/tools/fapiao.vue       # 我的发票
 │   ├── user/tools/sfinvo_set2.vue  # 发票抬头填写
 │   ├── user/about/index.vue        # 关于我们
+│   ├── user/service/index.vue      # 在线客服会话（文字/表情/图片/视频/语音/商品/订单）
 │   ├── store/index.vue             # 门店列表/选择（按用户位置计算距离）
 │   └── error/index.vue             # 服务不可用提示页（商户停用等）
 └── static/                 # 静态图片与图标资源
@@ -162,7 +166,7 @@ export default {
 - **规格弹窗**：多规格展示规格/数量选择；单规格商品直接执行加入购物车或立即购买，不弹窗。
 - **加购**：`order/cart` 支持 `op`（加购）、`delete`、`num`（改数量）等动作，成功/失败均按接口返回提示。
 - **下单**：支持外卖配送与到店自提、送达/自提时间、优惠券自动匹配、贺卡与备注、发票抬头。
-- **品牌与客服**：品牌名称/Logo/关于我们/客服配置均由后端 `setting/brand` 下发并本地缓存；在线客服使用企业微信客服，电话客服读取配置号码。
+- **品牌与客服**：品牌名称/Logo/关于我们/客服配置均由后端 `setting/brand` 下发并本地缓存；在线客服使用智朵内置 IM（`service/*` 接口）与后台客服会话互通，有新回复时页面顶部弹出预览条，电话客服读取配置号码。
 - **规格名缺失**：`common/js/sku.js` 会在 `sku_name` 缺失或为图片地址时回查商品详情补全。
 - **图片缩略**：商品图片统一拼接 `?imageMogr2/thumbnail/xxx` 参数压缩加载。
 

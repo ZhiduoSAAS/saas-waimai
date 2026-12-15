@@ -1,5 +1,6 @@
 <template>
 	<view class="product-type-page">
+		<service-notify />
 		<nav-bar title="分类">
 			<store-switch @change="onStoreChange"></store-switch>
 		</nav-bar>

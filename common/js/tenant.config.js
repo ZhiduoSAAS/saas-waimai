@@ -72,7 +72,7 @@ export function setApiEnv(env) {
 export function clearEnvStorage() {
 	[
 		'uni.token', 'uni.login', 'uni.brand', 'uni.store',
-		'uni.inviteCode', 'uni.categoryid', 'order_detail_cache', 'uni.pendingInvite'
+		'uni.inviteCode', 'uni.categoryid', 'order_detail_cache', 'uni.pendingInvite', 'uni.service.cursor'
 	].forEach((key) => {
 		uni.removeStorageSync(key)
 	})

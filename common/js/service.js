@@ -1,35 +1,16 @@
 import { cachedBrand } from './brand.js'
+import webapi from './webapi.js'
 
-// 在线客服
+// 在线客服：进入小程序内置客服会话
 export function openOnlineService() {
-	const brand = cachedBrand()
-	const url = String(brand.kf_url || '').trim()
-	const corpId = String(brand.kf_corp_id || '').trim()
-	if (!url || !corpId) {
-		uni.showToast({ title: '客服尚未配置', icon: 'none' })
-		return
-	}
-	// #ifdef H5
-	window.location.href = url
-	// #endif
-	// #ifdef MP-WEIXIN
-	wx.openCustomerServiceChat({
-		extInfo: { url },
-		corpId,
-		success(res) {
-			console.log('openCustomerServiceChat success', res)
-		},
-		fail(res) {
-			const msg = (res && res.errMsg) || ''
-			console.error('openCustomerServiceChat fail', res, { url, corpId })
-			// corpId 未绑定到当前小程序，或基础库/环境不支持时给出可读提示
-			const title = msg.indexOf('corpId') > -1 || msg.indexOf('not supported') > -1
-				? '在线客服暂不可用，请拨打客服电话'
-				: '打开客服失败'
-			uni.showToast({ title, icon: 'none' })
+	webapi.checkLogin(true).then((logged) => {
+		if (!logged) {
+			uni.showToast({ title: '请先登录', icon: 'none' })
+			uni.navigateTo({ url: '/pages/user/account/login' })
+			return
 		}
+		uni.navigateTo({ url: '/pages/user/service/index' })
 	})
-	// #endif
 }
 
 // 电话客服

@@ -3,7 +3,7 @@ import webapi from './webapi.js'
 const BRAND_KEY = 'uni.brand'
 const FALLBACK = {
 	name: '鲜花', logo: '/static/logo.jpg', service_phone: '', company: '', about: '',
-	kf_url: '', kf_corp_id: '', share_days: 7, share_type: 1, share_value: 0
+	share_days: 7, share_type: 1, share_value: 0
 }
 let pending = null
 
@@ -36,8 +36,6 @@ export function loadBrand(force = false) {
 			service_phone: data.service_phone || '',
 			company: data.company || '',
 			about: data.about || '',
-			kf_url: String(data.kf_url || '').trim(),
-			kf_corp_id: String(data.kf_corp_id || '').trim(),
 			share_days: Number(data.share_days || 7),
 			share_type: Number(data.share_type || 1),
 			share_value: Number(data.share_value || 0)

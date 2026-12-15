@@ -1,5 +1,6 @@
 <template>
 	<view class="app order">
+		<service-notify />
 		<view class="status">
 			<view class="item" v-for="(s,i) in state" :key="i" :class="status==s?'active':''" @click="changeState(s, i)">{{s}}</view>
 		</view>

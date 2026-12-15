@@ -119,9 +119,9 @@ export default {
 ### 4. 配置小程序
 
 - `manifest.json` 中 `mp-weixin.appid` 为当前小程序 AppID。
-- 小程序需在微信公众平台配置 request 合法域名：
-  - `https://saas.zhiduo.net.cn`（正式环境，必须配置）
-  - `https://dev-saas.zhiduo.net.cn`（测试环境，仅开发/测试时需要，正式发布可不配置）
+- 小程序需在微信公众平台配置 request 合法域名与 socket 合法域名：
+  - `https://saas.zhiduo.net.cn` / `wss://saas.zhiduo.net.cn`（正式环境，必须配置）
+  - `https://dev-saas.zhiduo.net.cn` / `wss://dev-saas.zhiduo.net.cn`（测试环境，仅开发/测试时需要，正式发布可不配置）
 - 小程序需在隐私保护指引中声明位置信息。
 - `manifest.json` 已声明 `requiredPrivateInfos: ["getLocation", "chooseLocation"]` 与 `scope.userLocation` 授权说明，分别用于自动定位选门店和地图选点。
 
@@ -166,7 +166,7 @@ export default {
 - **规格弹窗**：多规格展示规格/数量选择；单规格商品直接执行加入购物车或立即购买，不弹窗。
 - **加购**：`order/cart` 支持 `op`（加购）、`delete`、`num`（改数量）等动作，成功/失败均按接口返回提示。
 - **下单**：支持外卖配送与到店自提、送达/自提时间、优惠券自动匹配、贺卡与备注、发票抬头。
-- **品牌与客服**：品牌名称/Logo/关于我们/客服配置均由后端 `setting/brand` 下发并本地缓存；在线客服使用智朵内置 IM（`service/*` 接口）与后台客服会话互通，有新回复时页面顶部弹出预览条，电话客服读取配置号码。
+- **品牌与客服**：品牌名称/Logo/关于我们/客服配置均由后端 `setting/brand` 下发并本地缓存；在线客服使用智朵内置 IM（经 `/socket` WebSocket 与后台客服会话互通，不再使用 HTTP 轮询），有新回复时页面顶部弹出预览条，电话客服读取配置号码。
 - **规格名缺失**：`common/js/sku.js` 会在 `sku_name` 缺失或为图片地址时回查商品详情补全。
 - **图片缩略**：商品图片统一拼接 `?imageMogr2/thumbnail/xxx` 参数压缩加载。
 

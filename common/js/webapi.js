@@ -72,8 +72,7 @@ const normalize = (action, result) => {
 // 商品、购物车与下单都按当前门店取数，未显式传 store_id 时用本地选择的门店
 const storeScopedActions = [
 	'product/type', 'product/list', 'product/index', 'product/norms',
-	'order/cart', 'order/precreate', 'order/create', 'store/delivery-rule',
-	'service/session', 'service/messages', 'service/send', 'service/read', 'service/orders'
+	'order/cart', 'order/precreate', 'order/create', 'store/delivery-rule'
 ]
 
 const storeKey = 'uni.store'

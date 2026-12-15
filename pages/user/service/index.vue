@@ -40,13 +40,13 @@
 							<view v-else-if="m.type === 4" class="video-wrap">
 								<video class="video-msg" :src="m.body.url" :poster="m.body.cover || ''" controls object-fit="cover"></video>
 							</view>
-							<view v-else-if="m.type === 5" class="msg-card">
+							<view v-else-if="m.type === 5" class="msg-card" @click="openProduct(m)">
 								<image class="card-cover" :src="m.body.img_url" mode="aspectFill"></image>
 								<view class="card-main">
 									<view class="card-title">{{ m.body.name || '商品' }}</view>
 									<view class="card-price-line">
-										<text class="price">￥{{ formatMoney(m.body.price) }}</text>
-										<text v-if="m.body.o_price" class="origin-price">￥{{ formatMoney(m.body.o_price) }}</text>
+										<text class="price">￥{{ formatMoney(m.body.discount_price || m.body.price) }}</text>
+										<text v-if="productOriginalPrice(m)" class="origin-price">￥{{ formatMoney(productOriginalPrice(m)) }}</text>
 									</view>
 								</view>
 							</view>
@@ -78,7 +78,10 @@
 				<image class="pending-thumb" :src="pendingProduct.thumb" mode="aspectFill"></image>
 				<view class="pending-info">
 					<view class="pending-name">{{ pendingProduct.name }}</view>
-					<view class="pending-price">￥{{ formatMoney(pendingProduct.price) }}</view>
+					<view class="pending-price">
+						￥{{ formatMoney(pendingProduct.price) }}
+						<text v-if="pendingProduct.originalPrice" class="pending-origin">￥{{ formatMoney(pendingProduct.originalPrice) }}</text>
+					</view>
 				</view>
 				<view class="pending-send" :class="{ disabled: sending }" @click="sendPendingProduct">发送商品</view>
 			</view>
@@ -179,7 +182,16 @@
 	import { callService } from '@/common/js/service.js'
 	import { EMOJI_LIST, renderEmojiNodes } from '@/common/js/emoji.js'
 	import { uploadMedia } from '@/common/js/upload.js'
-	import { setServiceCursor } from '@/common/js/service-im.js'
+	import {
+		stopImSocket,
+		onImEvent,
+		offImEvent,
+		imOpen,
+		imMessages,
+		imSend,
+		imRead,
+		imOrders
+	} from '@/common/js/service-im.js'
 
 	export default {
 		data() {
@@ -199,8 +211,7 @@
 				inputText: '',
 				sending: false,
 				scrollIntoView: '',
-				pollTimer: null,
-				pollBusy: false,
+				socketBound: false,
 				showTools: false,
 				showEmoji: false,
 				emojiList: EMOJI_LIST,
@@ -262,16 +273,17 @@
 		},
 		async onShow() {
 			this.destroyed = false
+			this.bindSocket()
 			await this.initPage()
 		},
 		onHide() {
-			this.stopPolling()
+			this.unbindSocket()
 			this.stopVoice()
 			if (this.recording) this.cancelRecord()
 		},
 		onUnload() {
 			this.destroyed = true
-			this.stopPolling()
+			this.unbindSocket()
 			this.stopVoice()
 			this.stopRecordTimer()
 			if (this.recording && this.recorder) {
@@ -291,7 +303,7 @@
 				if (this.destroyed) return
 				this.logged = logged
 				if (!logged) {
-					this.stopPolling()
+					stopImSocket()
 					return
 				}
 				let store = uni.getStorageSync('uni.store') || {}
@@ -307,8 +319,7 @@
 				}
 				this.loadPendingProduct()
 				if (this.inited && this.storeId === storeId) {
-					this.startPolling()
-					this.pollNew()
+					await this.syncAfter()
 					return
 				}
 				this.inited = false
@@ -319,26 +330,49 @@
 				this.oldestId = 0
 				this.hasOlder = false
 				try {
-					const res = await this.webapi.post('service/session', { store_id: storeId }, { silent: true })
+					const data = await imOpen(storeId)
 					if (this.destroyed) return
-					if (!res || res.code !== 0) {
-						uni.showToast({ title: (res && (res.msg || res.errmsg)) || '客服连接失败', icon: 'none' })
-						return
-					}
-					if (res.data && res.data.store) {
-						this.store = Object.assign({}, this.store, res.data.store)
+					if (data && data.store) {
+						this.store = Object.assign({}, this.store, data.store)
 						uni.setStorageSync('uni.store', this.store)
 					}
-					this.sessionId = (res.data && res.data.session_id) || 0
+					this.sessionId = Number(data && data.session_id) || 0
 				} catch (e) {
-					uni.showToast({ title: '客服连接失败', icon: 'none' })
+					uni.showToast({ title: (e && e.message) || '客服连接失败', icon: 'none' })
 					return
 				}
 				this.setTitle()
 				await this.loadInitial()
 				if (this.destroyed) return
 				this.inited = true
-				this.startPolling()
+			},
+			bindSocket() {
+				if (this.socketBound) return
+				this.socketBound = true
+				onImEvent('waimai:message', this.onSocketMessage)
+				onImEvent('socket:ready', this.onSocketReady)
+			},
+			unbindSocket() {
+				if (!this.socketBound) return
+				this.socketBound = false
+				offImEvent('waimai:message', this.onSocketMessage)
+				offImEvent('socket:ready', this.onSocketReady)
+			},
+			onSocketReady() {
+				if (this.inited) this.syncAfter()
+			},
+			onSocketMessage(payload) {
+				if (!payload || !payload.message) return
+				const sessionID = Number(payload.session_id) || 0
+				if (this.sessionId && sessionID && sessionID !== Number(this.sessionId)) return
+				const msg = this.normalizeMessage(payload.message)
+				if (!msg.id) return
+				const existed = this.messages.some(m => m.id === msg.id)
+				this.appendMessage(msg)
+				if (!existed && msg.from === 'service') {
+					this.markRead()
+					this.scrollToBottom()
+				}
 			},
 			setTitle() {
 				uni.setNavigationBarTitle({ title: this.store.name || '在线客服' })
@@ -356,80 +390,59 @@
 			async loadInitial() {
 				this.loading = true
 				try {
-					const res = await this.webapi.post('service/messages', { store_id: this.storeId, limit: 50 }, { silent: true })
+					const data = await imMessages(this.storeId, { mode: 'latest', limit: 30 })
 					if (this.destroyed) return
-					if (res && res.code === 0 && res.data) {
-						const list = (res.data.list || []).map(this.normalizeMessage)
-						this.messages = list
-						this.hasOlder = !!res.data.has_more
-						this.oldestId = list.length ? list[0].id : 0
-						this.lastId = Number(res.data.last_id) || (list.length ? list[list.length - 1].id : 0)
-						setServiceCursor(this.storeId, this.lastId)
-						if (list.some(m => m.from === 'service')) this.markRead()
-						this.scrollToBottom()
-					}
+					const list = ((data && data.list) || []).map(this.normalizeMessage)
+					this.messages = list
+					this.hasOlder = !!(data && data.has_more)
+					this.oldestId = list.length ? list[0].id : 0
+					this.lastId = Number(data && data.last_id) || (list.length ? list[list.length - 1].id : 0)
+					if (list.some(m => m.from === 'service')) this.markRead()
+					this.scrollToBottom()
+				} catch (e) {
 				} finally {
 					this.loading = false
 				}
+			},
+			async syncAfter() {
+				if (!this.storeId || !this.logged || this.destroyed) return
+				try {
+					const data = await imMessages(this.storeId, { mode: 'after', cursor: this.lastId, limit: 30 })
+					if (this.destroyed) return
+					const list = ((data && data.list) || []).map(this.normalizeMessage)
+					const known = new Set(this.messages.map(m => m.id))
+					const fresh = list.filter(m => !known.has(m.id))
+					if (!fresh.length) return
+					this.messages = this.messages.concat(fresh)
+					this.lastId = Math.max(this.lastId, Number(data && data.last_id) || 0, fresh[fresh.length - 1].id)
+					if (fresh.some(m => m.from === 'service')) {
+						this.markRead()
+						this.scrollToBottom()
+					}
+				} catch (e) {}
 			},
 			async loadOlder() {
 				if (!this.hasOlder || this.loadingOlder || this.loading || !this.oldestId) return
 				this.loadingOlder = true
 				try {
-					const res = await this.webapi.post('service/messages', {
-						store_id: this.storeId, before_id: this.oldestId, limit: 50
-					}, { silent: true })
+					const data = await imMessages(this.storeId, { mode: 'before', cursor: this.oldestId, limit: 30 })
 					if (this.destroyed) return
-					if (res && res.code === 0 && res.data) {
-						const list = (res.data.list || []).map(this.normalizeMessage)
-						const known = new Set(this.messages.map(m => m.id))
-						const older = list.filter(m => !known.has(m.id))
-						if (older.length) {
-							this.messages = older.concat(this.messages)
-							this.oldestId = this.messages[0].id
-						}
-						this.hasOlder = !!res.data.has_more
+					const list = ((data && data.list) || []).map(this.normalizeMessage)
+					const known = new Set(this.messages.map(m => m.id))
+					const older = list.filter(m => !known.has(m.id))
+					if (older.length) {
+						this.messages = older.concat(this.messages)
+						this.oldestId = this.messages[0].id
 					}
+					this.hasOlder = !!(data && data.has_more)
+				} catch (e) {
 				} finally {
 					this.loadingOlder = false
 				}
 			},
-			startPolling() {
-				this.stopPolling()
-				this.pollTimer = setInterval(() => this.pollNew(), 2000)
-			},
-			stopPolling() {
-				if (this.pollTimer) clearInterval(this.pollTimer)
-				this.pollTimer = null
-			},
-			async pollNew() {
-				if (this.pollBusy || !this.storeId || !this.logged || this.destroyed) return
-				this.pollBusy = true
-				try {
-					const res = await this.webapi.post('service/messages', {
-						store_id: this.storeId, after_id: this.lastId, limit: 50
-					}, { silent: true })
-					if (this.destroyed || !res || res.code !== 0 || !res.data) return
-					const list = (res.data.list || []).map(this.normalizeMessage)
-					if (!list.length) return
-					const known = new Set(this.messages.map(m => m.id))
-					const fresh = list.filter(m => !known.has(m.id))
-					if (!fresh.length) return
-					this.messages = this.messages.concat(fresh)
-					this.lastId = Math.max(this.lastId, Number(res.data.last_id) || 0, fresh[fresh.length - 1].id)
-					setServiceCursor(this.storeId, this.lastId)
-					if (fresh.some(m => m.from === 'service' && !m.recalled)) {
-						this.markRead()
-						this.scrollToBottom()
-					}
-				} catch (e) {
-				} finally {
-					this.pollBusy = false
-				}
-			},
 			markRead() {
 				if (!this.storeId || !this.lastId) return
-				this.webapi.post('service/read', { store_id: this.storeId, last_id: this.lastId }, { silent: true }).catch(() => {})
+				imRead(this.storeId, this.lastId).catch(() => {})
 			},
 			scrollToBottom() {
 				const list = this.messages
@@ -446,24 +459,18 @@
 					this.messages.push(normalized)
 				}
 				if (normalized.id > this.lastId) this.lastId = normalized.id
-				setServiceCursor(this.storeId, this.lastId)
 				this.scrollToBottom()
 			},
 			async sendPayload(payload) {
 				if (this.sending || !this.storeId) return false
 				this.sending = true
 				try {
-					const args = Object.assign({ store_id: this.storeId }, payload || {})
-					const res = await this.webapi.post('service/send', args)
-					if (!res || res.code !== 0) {
-						uni.showToast({ title: (res && (res.msg || res.errmsg)) || '发送失败', icon: 'none' })
-						return false
-					}
-					if (res.data && res.data.message) this.appendMessage(res.data.message)
+					const data = await imSend(this.storeId, payload || {})
+					if (data && data.message) this.appendMessage(data.message)
 					this.markRead()
 					return true
 				} catch (e) {
-					uni.showToast({ title: '发送失败', icon: 'none' })
+					uni.showToast({ title: (e && e.message) || '发送失败', icon: 'none' })
 					return false
 				} finally {
 					this.sending = false
@@ -757,12 +764,14 @@
 						const images = Array.isArray(data.images) ? data.images : []
 						const sku = (data.skus && data.skus[0]) || {}
 						const act = Number(sku.act_price || 0)
-						const price = act > 0 ? act : Number(sku.price || data.price || 0)
+						const origin = Number(sku.price || data.price || 0)
+						const price = act > 0 ? act : origin
 						this.pendingProduct = {
 							id: Number(data.id || this.pendingPid),
 							name: data.name || '商品',
 							thumb: images[0] || data.thumb || '',
-							price
+							price,
+							originalPrice: origin > price ? origin : 0
 						}
 					}
 				}).catch(() => {}).finally(() => {
@@ -779,11 +788,9 @@
 				this.showEmoji = false
 				this.orderPicker = true
 				this.orderLoading = true
-				this.webapi.post('service/orders', { store_id: this.storeId }, { silent: true }).then((res) => {
+				imOrders(this.storeId).then((data) => {
 					if (this.destroyed) return
-					if (res && res.code === 0 && res.data) {
-						this.orders = res.data.list || []
-					}
+					this.orders = (data && data.list) || []
 				}).catch(() => {}).finally(() => {
 					this.orderLoading = false
 				})
@@ -792,6 +799,18 @@
 				if (!order || !order.oid) return
 				this.orderPicker = false
 				this.sendPayload({ type: 6, oid: order.oid })
+			},
+			openProduct(m) {
+				const body = (m && m.body) || {}
+				const pid = Number(body.goods_id || body.pid || 0)
+				if (!pid) return
+				uni.navigateTo({ url: '/pages/product/index?pid=' + pid })
+			},
+			productOriginalPrice(m) {
+				const body = (m && m.body) || {}
+				const price = Number(body.discount_price || body.price || 0)
+				const original = Number(body.original_price || body.o_price || 0)
+				return original > price ? original : 0
 			},
 			openOrder(m) {
 				const oid = m && m.body && m.body.oid
@@ -1381,6 +1400,14 @@
 		font-size: 28rpx;
 		font-weight: 600;
 		color: #F2453D;
+	}
+
+	.pending-origin {
+		margin-left: 10rpx;
+		font-size: 22rpx;
+		font-weight: 400;
+		color: #aaa;
+		text-decoration: line-through;
 	}
 
 	.pending-send {

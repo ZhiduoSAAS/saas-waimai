@@ -19,6 +19,7 @@
 
 <script>
 	import { cachedBrand, loadBrand } from '../../../common/js/brand.js'
+	import { startImSocket, stopImSocket } from '../../../common/js/service-im.js'
 
 	export default {
 		data() {
@@ -58,6 +59,8 @@
 						uni.setStorageSync('uni.token', r.data.token)
 						uni.removeStorageSync('uni.service.cursor')
 						uni.setStorageSync('uni.login', true)
+						stopImSocket()
+						startImSocket()
 						if(r.data.user && r.data.user.invite_code){
 							uni.setStorageSync('uni.inviteCode', r.data.user.invite_code)
 						}
@@ -88,6 +91,8 @@
 						uni.setStorageSync('uni.token', r.data.token)
 						uni.removeStorageSync('uni.service.cursor')
 						uni.setStorageSync('uni.login',true)
+						stopImSocket()
+						startImSocket()
 						if(r.data.user && r.data.user.invite_code){
 							uni.setStorageSync('uni.inviteCode', r.data.user.invite_code)
 						}

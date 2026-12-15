@@ -98,7 +98,7 @@
 	import Goods from '@/components/Goods.vue'
 	import Norms from '@/components/Norms.vue'
 	import goodslike from '@/components/Goodslike.vue'
-	import { showServiceSheet } from '@/common/js/service.js'
+	import { openOnlineService } from '@/common/js/service.js'
 	import { cachedBrand, loadBrand, shareRewardText } from '@/common/js/brand.js'
 	export default {
 		components: {
@@ -272,7 +272,7 @@
 				uni.switchTab({url:'/pages/user/cart'})
 			},
 			showService(){
-				showServiceSheet()
+				openOnlineService({ pid: this.id })
 			},
 			norms(pid){
 				this.action = 'cart'

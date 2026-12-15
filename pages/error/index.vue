@@ -18,7 +18,7 @@
 </template>
 
 <script>
-	import { showServiceSheet } from '../../common/js/service.js'
+	import { openOnlineService } from '../../common/js/service.js'
 	import { API_ENVIRONMENTS, getApiEnv, setApiEnv, clearEnvStorage, isReleaseBuild } from '../../common/js/tenant.config.js'
 
 	export default {
@@ -41,7 +41,7 @@
 				uni.reLaunch({ url: '/pages/index' })
 			},
 			contactService() {
-				showServiceSheet()
+				openOnlineService()
 			},
 			switchEnv(env) {
 				if (!this.showEnvSwitch || env === this.env) return

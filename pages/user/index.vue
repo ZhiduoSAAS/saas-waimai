@@ -95,7 +95,7 @@
 	import Norms from '@/components/Norms.vue'
 	import goodslike from '@/components/Goodslike.vue'
 	import { API_ENVIRONMENTS, getApiEnv, setApiEnv, clearEnvStorage, isReleaseBuild } from '@/common/js/tenant.config.js'
-	import { showServiceSheet } from '@/common/js/service.js'
+	import { openOnlineService } from '@/common/js/service.js'
 	import { cachedBrand, loadBrand } from '@/common/js/brand.js'
 	import { uploadMedia } from '@/common/js/upload.js'
 	export default {
@@ -309,7 +309,7 @@
 			toUserPage(item){
 				if(!item.page) return false
 				if(item.page === 'service'){
-					showServiceSheet()
+					openOnlineService()
 					return false
 				}
 				this.to('/pages/user/'+item.page, item.auth)

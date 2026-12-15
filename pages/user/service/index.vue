@@ -7,6 +7,9 @@
 				<view class="store-name">{{ store.name }}</view>
 				<view class="store-tip">在线客服 · 有问题随时咨询</view>
 			</view>
+			<view class="phone-btn" @click="onCallService">
+				<text class="zd-icon zd-phone"></text>
+			</view>
 		</view>
 
 		<view v-if="!logged" class="login-box">
@@ -19,91 +22,82 @@
 			<view v-if="!messages.length && !loading" class="empty-tip">您好，请问有什么可以帮您？</view>
 			<view v-for="m in messages" :key="m.id" :id="'msg-' + m.id" class="msg-row"
 				:class="m.from === 'user' ? 'mine' : 'other'">
-				<view v-if="m.from !== 'user'" class="avatar other-avatar"><image v-if="brand.logo" class="avatar-img" :src="brand.logo" mode="aspectFill"></image><text v-else>客</text></view>
-				<view class="msg-main">
-					<view class="msg-time">{{ formatTime(m.created_at) }}</view>
-					<view class="bubble" :class="[m.from === 'user' ? 'bubble-mine' : 'bubble-other', isMediaMessage(m) ? 'bubble-media' : '']">
-						<text v-if="m.recalled" class="recalled-text">消息已撤回</text>
-						<rich-text v-else-if="m.type === 1 || m.type === 8" class="rich-text" :nodes="textNodes(m)"></rich-text>
-						<image v-else-if="m.type === 2" class="image-msg" :src="m.body.original || m.body.thumbnail" mode="widthFix"
-							@click="previewImage(m)"></image>
-						<view v-else-if="m.type === 3" class="voice-msg" :class="{ playing: playingVoiceId === m.id }" @click="toggleVoice(m)">
-							<text class="voice-icon">{{ playingVoiceId === m.id ? '❚❚' : '▶' }}</text>
-							<text class="voice-duration">{{ voiceDuration(m) }}″</text>
+				<view class="msg-block">
+					<view class="msg-line">
+						<view class="avatar" :class="m.from === 'user' ? 'mine-avatar' : 'other-avatar'">
+							<image v-if="m.from !== 'user' && brand.logo" class="avatar-img" :src="brand.logo" mode="aspectFill"></image>
+							<text v-else>{{ avatarLetter(m) }}</text>
 						</view>
-						<view v-else-if="m.type === 4" class="video-wrap">
-							<video class="video-msg" :src="m.body.url" :poster="m.body.cover || ''" controls object-fit="cover"></video>
-						</view>
-						<view v-else-if="m.type === 5" class="msg-card">
-							<image class="card-cover" :src="m.body.img_url" mode="aspectFill"></image>
-							<view class="card-main">
-								<view class="card-title">{{ m.body.name || '商品' }}</view>
-								<view class="card-price-line">
-									<text class="price">￥{{ formatMoney(m.body.price) }}</text>
-									<text v-if="m.body.o_price" class="origin-price">￥{{ formatMoney(m.body.o_price) }}</text>
-								</view>
+						<view class="bubble" :class="bubbleClass(m)">
+							<text v-if="m.recalled" class="recalled-text">消息已撤回</text>
+							<rich-text v-else-if="m.type === 1 || m.type === 8" class="rich-text" :nodes="textNodes(m)"></rich-text>
+							<image v-else-if="m.type === 2" class="image-msg" :src="m.body.original || m.body.thumbnail" mode="widthFix"
+								@click="previewImage(m)"></image>
+							<view v-else-if="m.type === 3" class="voice-msg" :class="{ playing: playingVoiceId === m.id }" @click="toggleVoice(m)">
+								<text class="voice-icon">{{ playingVoiceId === m.id ? '❚❚' : '▶' }}</text>
+								<text class="voice-duration">{{ voiceDuration(m) }}″</text>
 							</view>
-						</view>
-						<view v-else-if="m.type === 6" class="msg-card order-card" @click="openOrder(m)">
-							<view class="order-head">订单咨询</view>
-							<view class="order-no">订单号：{{ m.body.oid }}</view>
-							<view class="order-goods">
-								<image v-if="m.body.url" class="card-cover" :src="m.body.url" mode="aspectFill"></image>
+							<view v-else-if="m.type === 4" class="video-wrap">
+								<video class="video-msg" :src="m.body.url" :poster="m.body.cover || ''" controls object-fit="cover"></video>
+							</view>
+							<view v-else-if="m.type === 5" class="msg-card">
+								<image class="card-cover" :src="m.body.img_url" mode="aspectFill"></image>
 								<view class="card-main">
-									<view class="card-title">{{ m.body.name || '订单' }}</view>
+									<view class="card-title">{{ m.body.name || '商品' }}</view>
 									<view class="card-price-line">
 										<text class="price">￥{{ formatMoney(m.body.price) }}</text>
+										<text v-if="m.body.o_price" class="origin-price">￥{{ formatMoney(m.body.o_price) }}</text>
 									</view>
-									<view v-if="m.body.orderTime" class="order-time">下单时间 {{ m.body.orderTime }}</view>
 								</view>
-								<text class="order-arrow">›</text>
 							</view>
+							<view v-else-if="m.type === 6" class="msg-card order-card" @click="openOrder(m)">
+								<view class="order-head">订单咨询</view>
+								<view class="order-no">订单号：{{ m.body.oid }}</view>
+								<view class="order-goods">
+									<image v-if="m.body.url" class="card-cover" :src="m.body.url" mode="aspectFill"></image>
+									<view class="card-main">
+										<view class="card-title">{{ m.body.name || '订单' }}</view>
+										<view class="card-price-line">
+											<text class="price">￥{{ formatMoney(m.body.price) }}</text>
+										</view>
+										<view v-if="m.body.orderTime" class="order-time">下单时间 {{ m.body.orderTime }}</view>
+									</view>
+									<text class="order-arrow">›</text>
+								</view>
+							</view>
+							<text v-else class="plain-text">{{ fallbackText(m) }}</text>
 						</view>
-						<text v-else class="plain-text">{{ fallbackText(m) }}</text>
 					</view>
+					<view v-if="metaText(m)" class="msg-meta">{{ metaText(m) }}</view>
 				</view>
-				<view v-if="m.from === 'user'" class="avatar mine-avatar">我</view>
 			</view>
 		</scroll-view>
 
 		<view v-if="logged" class="composer">
-			<view v-if="recording" class="record-bar">
-				<view class="record-dot"></view>
-				<text class="record-text">录音中 {{ recordTimeText }}（最长 60 秒）</text>
-				<view class="record-action cancel" @click="cancelRecord">取消</view>
-				<view class="record-action confirm" @click="finishRecord">发送</view>
+			<view v-if="pendingProduct" class="pending-product">
+				<image class="pending-thumb" :src="pendingProduct.thumb" mode="aspectFill"></image>
+				<view class="pending-info">
+					<view class="pending-name">{{ pendingProduct.name }}</view>
+					<view class="pending-price">￥{{ formatMoney(pendingProduct.price) }}</view>
+				</view>
+				<view class="pending-send" :class="{ disabled: sending }" @click="sendPendingProduct">发送商品</view>
 			</view>
 			<view class="input-row">
-				<view class="tool-btn" @click="toggleTools">{{ showTools ? '×' : '+' }}</view>
+				<view class="icon-btn" @click="toggleEmoji">
+					<text class="zd-icon zd-emoji icon-glyph" :class="{ active: showEmoji }"></text>
+				</view>
 				<input class="msg-input" v-model="inputText" confirm-type="send" :disabled="sending"
-					@confirm="sendText" placeholder="请输入消息..." />
-				<view class="send-btn" :class="{ disabled: sending || !inputText.trim() }" @click="sendText">发送</view>
-			</view>
-
-			<view v-if="showTools" class="tool-panel">
-				<view class="tool-item" @click="pickImage">
-					<view class="tool-icon">图</view>
-					<text>图片</text>
+					@confirm="sendText" @focus="onInputFocus" placeholder="输入消息…" placeholder-class="msg-input-placeholder" />
+				<view v-if="canSend" class="send-btn" @click="sendText">发送</view>
+				<view class="icon-btn">
+					<view class="voice-btn" :class="{ active: recording, cancel: voiceCancel }"
+						@touchstart="onVoiceStart" @touchmove="onVoiceMove"
+						@touchend="onVoiceEnd" @touchcancel="onVoiceCancel">
+						<text class="zd-icon zd-mic"></text>
+					</view>
 				</view>
-				<view class="tool-item" @click="pickVideo">
-					<view class="tool-icon">视</view>
-					<text>视频</text>
-				</view>
-				<view class="tool-item" @click="startRecord">
-					<view class="tool-icon">语</view>
-					<text>语音</text>
-				</view>
-				<view class="tool-item" @click="openEmoji">
-					<view class="tool-icon">笑</view>
-					<text>表情</text>
-				</view>
-				<view class="tool-item" @click="openProducts">
-					<view class="tool-icon">商</view>
-					<text>商品</text>
-				</view>
-				<view class="tool-item" @click="openOrders">
-					<view class="tool-icon">单</view>
-					<text>订单</text>
+				<view class="icon-btn" @click="toggleTools">
+					<text class="zd-icon zd-plusCircle icon-glyph" :class="{ active: showTools }"></text>
 				</view>
 			</view>
 
@@ -116,6 +110,23 @@
 					</view>
 				</scroll-view>
 			</view>
+
+			<view v-if="showTools" class="tool-panel">
+				<view v-for="item in tools" :key="item.key" class="tool-item" @click="onTool(item.key)">
+					<view class="tool-icon">
+						<text class="zd-icon" :class="item.icon"></text>
+					</view>
+					<text class="tool-label">{{ item.label }}</text>
+				</view>
+			</view>
+		</view>
+
+		<view v-if="recording" class="voice-hint">
+			<view class="voice-hint-wave" :class="{ cancel: voiceCancel }">
+				<text class="zd-icon zd-mic"></text>
+			</view>
+			<text class="voice-hint-text">{{ voiceCancel ? '松开手指，取消发送' : '手指上滑，取消发送' }}</text>
+			<text class="voice-hint-time">{{ recordTimeText }}″</text>
 		</view>
 
 		<view v-if="productPicker" class="sheet-mask" @click="productPicker = false">
@@ -165,6 +176,7 @@
 
 <script>
 	import { cachedBrand, loadBrand } from '@/common/js/brand.js'
+	import { callService } from '@/common/js/service.js'
 	import { EMOJI_LIST, renderEmojiNodes } from '@/common/js/emoji.js'
 	import { uploadMedia } from '@/common/js/upload.js'
 	import { setServiceCursor } from '@/common/js/service-im.js'
@@ -192,7 +204,17 @@
 				showTools: false,
 				showEmoji: false,
 				emojiList: EMOJI_LIST,
+				tools: [
+					{ key: 'photo', label: '照片', icon: 'zd-album' },
+					{ key: 'camera', label: '相机', icon: 'zd-camera' },
+					{ key: 'video', label: '视频', icon: 'zd-play' },
+					{ key: 'goods', label: '商品', icon: 'zd-goods' },
+					{ key: 'order', label: '订单', icon: 'zd-order' }
+				],
 				recording: false,
+				voicePressing: false,
+				voiceCancel: false,
+				voiceStartY: 0,
 				recordSeconds: 0,
 				recordTimer: null,
 				recordCancel: false,
@@ -207,10 +229,16 @@
 				orderPicker: false,
 				orderLoading: false,
 				orders: [],
+				pendingPid: 0,
+				pendingProduct: null,
+				pendingProductLoading: false,
 				destroyed: false
 			}
 		},
 		computed: {
+			canSend() {
+				return !this.sending && !!String(this.inputText || '').trim()
+			},
 			recordTimeText() {
 				const total = Math.max(0, Number(this.recordSeconds) || 0)
 				const minute = String(Math.floor(total / 60)).padStart(2, '0')
@@ -223,7 +251,10 @@
 				return this.products.filter(p => String(p.name || '').toLowerCase().indexOf(keyword) >= 0)
 			}
 		},
-		onLoad() {
+		onLoad(options) {
+			if (options && options.pid) {
+				this.pendingPid = Number(options.pid) || 0
+			}
 			loadBrand().then(brand => {
 				if (!this.destroyed) this.brand = brand
 			})
@@ -252,6 +283,9 @@
 			toLogin() {
 				uni.navigateTo({ url: '/pages/user/account/login' })
 			},
+			onCallService() {
+				callService()
+			},
 			async initPage() {
 				const logged = await this.webapi.checkLogin(true)
 				if (this.destroyed) return
@@ -271,6 +305,7 @@
 					uni.showToast({ title: '请先选择门店', icon: 'none' })
 					return
 				}
+				this.loadPendingProduct()
 				if (this.inited && this.storeId === storeId) {
 					this.startPolling()
 					this.pollNew()
@@ -314,7 +349,7 @@
 				value.type = Number(value.type) || 0
 				value.from = value.from === 'service' ? 'service' : 'user'
 				value.body = value.body && typeof value.body === 'object' ? value.body : {}
-				value.created_at = value.created_at || ''
+				value.created_at = value.created_at || value.msg_at || ''
 				value.recalled = !!value.recalled || Number(value.msg_status) === 2
 				return value
 			},
@@ -440,12 +475,42 @@
 				const ok = await this.sendPayload({ type: 1, text })
 				if (ok) this.inputText = ''
 			},
+			onInputFocus() {
+				this.showEmoji = false
+				this.showTools = false
+			},
+			toggleEmoji() {
+				this.showEmoji = !this.showEmoji
+				if (this.showEmoji) {
+					this.showTools = false
+				}
+			},
 			toggleTools() {
 				this.showTools = !this.showTools
-				if (!this.showTools) this.showEmoji = false
+				if (this.showTools) {
+					this.showEmoji = false
+				}
 			},
-			openEmoji() {
-				this.showEmoji = !this.showEmoji
+			onTool(key) {
+				this.showTools = false
+				this.showEmoji = false
+				switch (key) {
+					case 'photo':
+						this.pickImage('album')
+						break
+					case 'camera':
+						this.pickImage('camera')
+						break
+					case 'video':
+						this.pickVideo()
+						break
+					case 'goods':
+						this.openProducts()
+						break
+					case 'order':
+						this.openOrders()
+						break
+				}
 			},
 			sendEmoji(item) {
 				if (!item) return
@@ -453,13 +518,14 @@
 				this.showTools = false
 				this.sendPayload({ type: 8, text: '[' + item.name + ']' })
 			},
-			pickImage() {
+			pickImage(source) {
 				this.showTools = false
 				this.showEmoji = false
+				const sourceType = source === 'camera' ? ['camera'] : ['album']
 				uni.chooseImage({
 					count: 1,
 					sizeType: ['compressed'],
-					sourceType: ['album', 'camera'],
+					sourceType,
 					success: async (res) => {
 						const path = res.tempFilePaths && res.tempFilePaths[0]
 						if (!path) return
@@ -524,15 +590,27 @@
 					this.recording = true
 					this.recordSeconds = 0
 					this.startRecordTimer()
+					// 还没松手就结束了（极短触碰），按取消处理
+					if (!this.voicePressing) {
+						this.recordCancel = true
+						try { this.recorder.stop() } catch (e) {}
+					}
 				})
 				recorder.onStop(async (res) => {
 					if (this.destroyed) return
 					const cancelled = this.recordCancel
 					this.recordCancel = false
-					const seconds = Math.max(1, Math.round(Number(res && res.duration || 0) / 1000) || this.recordSeconds)
+					this.voicePressing = false
+					this.voiceCancel = false
+					const rawSeconds = Number(res && res.duration || 0) / 1000
+					const seconds = Math.round(rawSeconds || this.recordSeconds)
 					this.stopRecordTimer()
 					this.recording = false
 					if (cancelled) return
+					if (seconds < 1) {
+						uni.showToast({ title: '说话时间太短', icon: 'none' })
+						return
+					}
 					uni.showLoading({ title: '发送中...', mask: true })
 					try {
 						const url = await uploadMedia(res.tempFilePath, 'mp3')
@@ -549,17 +627,23 @@
 					this.stopRecordTimer()
 					this.recording = false
 					this.recordCancel = false
+					this.voicePressing = false
+					this.voiceCancel = false
 					uni.showToast({ title: (err && err.errMsg) || '录音失败', icon: 'none' })
 				})
 			},
-			startRecord() {
+			onVoiceStart(e) {
+				if (this.sending || this.recording || this.voicePressing) return
 				this.showTools = false
 				this.showEmoji = false
 				if (!this.recorder) {
 					uni.showToast({ title: '当前环境不支持录音', icon: 'none' })
 					return
 				}
-				if (this.recording) return
+				const touch = (e && e.touches && e.touches[0]) || {}
+				this.voiceStartY = Number(touch.clientY || touch.pageY || 0)
+				this.voicePressing = true
+				this.voiceCancel = false
 				this.recordCancel = false
 				this.recordSeconds = 0
 				try {
@@ -571,7 +655,45 @@
 						format: 'mp3'
 					})
 				} catch (e) {
+					this.voicePressing = false
 					uni.showToast({ title: '录音失败', icon: 'none' })
+				}
+			},
+			onVoiceMove(e) {
+				if (!this.voicePressing) return
+				const touch = e && e.touches && e.touches[0]
+				if (!touch) return
+				const currentY = Number(touch.clientY || touch.pageY || 0)
+				if (this.voiceStartY - currentY > 50) {
+					this.voiceCancel = true
+				} else if (currentY >= this.voiceStartY - 50) {
+					this.voiceCancel = false
+				}
+			},
+			onVoiceEnd() {
+				if (!this.voicePressing) return
+				this.voicePressing = false
+				if (!this.recording) {
+					this.recordCancel = true
+					return
+				}
+				if (this.voiceCancel) {
+					this.cancelRecord()
+					return
+				}
+				if (this.recordSeconds < 1) {
+					this.cancelRecord()
+					uni.showToast({ title: '说话时间太短', icon: 'none' })
+					return
+				}
+				this.finishRecord()
+			},
+			onVoiceCancel() {
+				this.voicePressing = false
+				if (this.recording) {
+					this.cancelRecord()
+				} else {
+					this.recordCancel = true
 				}
 			},
 			finishRecord() {
@@ -584,6 +706,7 @@
 				this.recordCancel = true
 				this.stopRecordTimer()
 				this.recording = false
+				this.voiceCancel = false
 				try { this.recorder && this.recorder.stop() } catch (e) {}
 			},
 			startRecordTimer() {
@@ -623,6 +746,33 @@
 				if (!product) return
 				this.productPicker = false
 				this.sendPayload({ type: 5, pid: product.id })
+			},
+			loadPendingProduct() {
+				if (!this.pendingPid || this.pendingProduct || this.pendingProductLoading) return
+				this.pendingProductLoading = true
+				this.webapi.post('product/index', { pid: this.pendingPid }, { silent: true }).then((res) => {
+					if (this.destroyed) return
+					if (res && res.code === 0 && res.data) {
+						const data = res.data
+						const images = Array.isArray(data.images) ? data.images : []
+						const sku = (data.skus && data.skus[0]) || {}
+						const act = Number(sku.act_price || 0)
+						const price = act > 0 ? act : Number(sku.price || data.price || 0)
+						this.pendingProduct = {
+							id: Number(data.id || this.pendingPid),
+							name: data.name || '商品',
+							thumb: images[0] || data.thumb || '',
+							price
+						}
+					}
+				}).catch(() => {}).finally(() => {
+					this.pendingProductLoading = false
+				})
+			},
+			async sendPendingProduct() {
+				if (!this.pendingProduct || this.sending) return
+				const ok = await this.sendPayload({ type: 5, pid: this.pendingProduct.id })
+				if (ok) this.pendingProduct = null
 			},
 			openOrders() {
 				this.showTools = false
@@ -687,8 +837,41 @@
 				const text = m && m.body && m.body.text ? String(m.body.text) : ''
 				return renderEmojiNodes(text, m && m.type === 8 ? 26 : 20)
 			},
+			bubbleClass(m) {
+				const classes = [m.from === 'user' ? 'bubble-mine' : 'bubble-other']
+				if (this.isMediaMessage(m)) classes.push('bubble-media')
+				return classes
+			},
 			isMediaMessage(m) {
-				return !!m && (m.type === 2 || m.type === 4)
+				return !!m && (m.type === 2 || m.type === 4 || m.type === 5 || m.type === 6)
+			},
+			avatarLetter(m) {
+				if (m && m.from === 'user') return '我'
+				const name = String(this.store.name || this.brand.name || '').trim()
+				return name ? name.slice(0, 1) : '客'
+			},
+			statusLabel(m) {
+				const raw = m && m.msg_status
+				if (raw === undefined || raw === null || raw === '') return '已送达'
+				switch (String(raw)) {
+					case '0': return '发送中'
+					case '1': return '已送达'
+					case '2': return '已撤回'
+					case '3': return '发送失败'
+					case '5': return '待发送'
+					default: return '状态未知'
+				}
+			},
+			metaText(m) {
+				if (!m) return ''
+				const time = this.formatTime(m.created_at)
+				if (m.from === 'user') {
+					return [time, this.statusLabel(m)].filter(v => !!v).join(' · ')
+				}
+				const parts = []
+				if (m.recalled) parts.push('已撤回')
+				if (time) parts.push(time)
+				return parts.join(' · ')
 			},
 			fallbackText(m) {
 				return (m && m.body && m.body.text) || '[暂不支持的消息]'
@@ -703,69 +886,114 @@
 				const number = Number(value)
 				return Number.isFinite(number) ? number.toFixed(2) : String(value)
 			},
+			parseDate(value) {
+				const raw = String(value || '').trim()
+				if (!raw || raw === 'null' || raw === '0') return null
+				let date
+				if (/^\d+$/.test(raw)) {
+					const seconds = Number(raw)
+					if (seconds <= 0) return null
+					date = new Date(seconds > 1000000000000 ? seconds : seconds * 1000)
+				} else if (raw.indexOf('T') > -1) {
+					date = new Date(raw)
+					if (isNaN(date.getTime())) {
+						date = new Date(raw.slice(0, 19).replace('T', ' ').replace(/-/g, '/'))
+					}
+				} else {
+					date = new Date(raw.replace(/-/g, '/'))
+				}
+				return isNaN(date.getTime()) ? null : date
+			},
 			formatTime(value) {
-				const raw = String(value || '')
-				if (!raw) return ''
-				const date = new Date(raw.replace(/-/g, '/'))
-				if (isNaN(date.getTime())) return raw
+				const date = this.parseDate(value)
+				if (!date) return ''
 				const now = new Date()
 				const pad = (n) => String(n).padStart(2, '0')
-				const time = pad(date.getHours()) + ':' + pad(date.getMinutes())
-				const sameDay = date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth() && date.getDate() === now.getDate()
-				return sameDay ? time : (pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + time)
+				const clock = pad(date.getHours()) + ':' + pad(date.getMinutes())
+				const startOfDay = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
+				const dayDelta = Math.round((startOfDay(now) - startOfDay(date)) / 86400000)
+				if (dayDelta === 0) return clock
+				if (dayDelta === 1) return '昨天 ' + clock
+				if (dayDelta === 2) return '前天 ' + clock
+				if (dayDelta >= 3 && dayDelta <= 6) return dayDelta + '天前 ' + clock
+				if (dayDelta === -1) return '明天 ' + clock
+				if (dayDelta === -2) return '后天 ' + clock
+				const monthDay = pad(date.getMonth() + 1) + '-' + pad(date.getDate())
+				if (date.getFullYear() === now.getFullYear()) return monthDay + ' ' + clock
+				return date.getFullYear() + '-' + monthDay + ' ' + clock
 			}
 		}
 	}
 </script>
 
 <style lang="scss">
+	@import '../../../common/fonts/zhiduo-icon.scss';
+
 	page {
-		background: #F7F8FA;
+		background: #F7F7F7;
 	}
 
 	.service-page {
 		height: 100vh;
 		display: flex;
 		flex-direction: column;
-		background: #F7F8FA;
+		background: #F6F7F9;
 		box-sizing: border-box;
 	}
 
 	.top-info {
 		display: flex;
 		align-items: center;
-		padding: 20rpx 24rpx;
+		padding: 20rpx 28rpx;
 		background: #fff;
-		border-bottom: 1rpx solid #f0f0f0;
+		border-bottom: 1rpx solid #EAECEF;
 		flex-shrink: 0;
 	}
 
 	.store-logo {
 		width: 76rpx;
 		height: 76rpx;
-		border-radius: 50%;
+		border-radius: 16rpx;
 		background: #f2f2f2;
 		flex-shrink: 0;
 	}
 
 	.top-main {
-		margin-left: 18rpx;
+		margin-left: 20rpx;
 		min-width: 0;
+		flex: 1;
 	}
 
 	.store-name {
 		font-size: 30rpx;
 		font-weight: 600;
-		color: #333;
+		color: #1F2329;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	.store-tip {
-		margin-top: 6rpx;
+		margin-top: 8rpx;
 		font-size: 22rpx;
-		color: #999;
+		color: #8A9099;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.phone-btn {
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: 50%;
+		background: #E3F5F2;
+		color: #12A89C;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-shrink: 0;
+		margin-left: 20rpx;
+		font-size: 36rpx;
 	}
 
 	.login-box {
@@ -785,7 +1013,7 @@
 		margin-top: 30rpx;
 		padding: 18rpx 60rpx;
 		border-radius: 40rpx;
-		background: #63be72;
+		background: #12A89C;
 		color: #fff;
 		font-size: 28rpx;
 	}
@@ -794,7 +1022,7 @@
 		flex: 1;
 		min-height: 0;
 		height: 0;
-		padding: 20rpx 24rpx;
+		padding: 24rpx 32rpx;
 		box-sizing: border-box;
 	}
 
@@ -802,34 +1030,65 @@
 		text-align: center;
 		padding: 60rpx 0;
 		font-size: 24rpx;
-		color: #999;
+		color: #8A9099;
 	}
 
 	.msg-row {
 		display: flex;
-		align-items: flex-start;
-		margin-bottom: 26rpx;
+		margin-bottom: 28rpx;
+	}
+
+	.msg-row.other {
+		justify-content: flex-start;
 	}
 
 	.msg-row.mine {
+		justify-content: flex-end;
+	}
+
+	.msg-block {
+		max-width: 84%;
+		display: flex;
+		flex-direction: column;
+	}
+
+	.msg-row.other .msg-block {
+		align-items: flex-start;
+	}
+
+	.msg-row.mine .msg-block {
+		align-items: flex-end;
+	}
+
+	.msg-line {
+		display: flex;
+		align-items: flex-start;
+	}
+
+	.msg-row.mine .msg-line {
 		flex-direction: row-reverse;
 	}
 
 	.avatar {
-		width: 64rpx;
-		height: 64rpx;
-		border-radius: 50%;
+		width: 72rpx;
+		height: 72rpx;
+		border-radius: 12rpx;
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		font-size: 24rpx;
+		font-size: 30rpx;
+		font-weight: 500;
 		color: #fff;
+		overflow: hidden;
 	}
 
 	.other-avatar {
-		background: #63be72;
-		overflow: hidden;
+		background: #10B981;
+	}
+
+	.mine-avatar {
+		background: #EC4899;
 	}
 
 	.avatar-img {
@@ -837,63 +1096,46 @@
 		height: 100%;
 	}
 
-	.mine-avatar {
-		background: #ff9f43;
-	}
-
-	.msg-main {
-		max-width: 76%;
-		margin: 0 16rpx;
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-	}
-
-	.msg-row.mine .msg-main {
-		align-items: flex-end;
-	}
-
-	.msg-time {
-		font-size: 20rpx;
-		color: #b0b0b0;
-		margin-bottom: 8rpx;
-	}
-
 	.bubble {
-		padding: 18rpx 22rpx;
-		border-radius: 18rpx;
+		margin: 0 16rpx;
+		padding: 20rpx 24rpx;
+		border-radius: 28rpx;
 		font-size: 28rpx;
-		line-height: 1.5;
-		color: #333;
-		word-break: break-all;
-		max-width: 100%;
+		line-height: 40rpx;
+		color: #1F2329;
+		word-break: break-word;
+		max-width: 500rpx;
 		box-sizing: border-box;
+		box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.04);
 	}
 
 	.bubble-other {
 		background: #fff;
-		border-top-left-radius: 6rpx;
+		border: 1rpx solid #EEEFF2;
 	}
 
 	.bubble-mine {
-		background: #d9f5de;
-		border-top-right-radius: 6rpx;
+		background: #E0F2EB;
+		color: #193B2D;
 	}
 
 	.bubble-media {
 		padding: 0;
 		background: transparent;
+		border: none;
 		border-radius: 0;
+		box-shadow: none;
 	}
 
 	.rich-text {
 		font-size: 28rpx;
-		line-height: 1.5;
+		line-height: 40rpx;
+		color: inherit;
 	}
 
 	.recalled-text,
 	.plain-text {
-		color: #999;
+		color: #8A9099;
 		font-size: 24rpx;
 	}
 
@@ -901,7 +1143,7 @@
 		display: block;
 		max-width: 420rpx;
 		max-height: 520rpx;
-		border-radius: 16rpx;
+		border-radius: 20rpx;
 		background: #eee;
 	}
 
@@ -909,20 +1151,11 @@
 		display: inline-flex;
 		align-items: center;
 		min-width: 160rpx;
-		padding: 16rpx 24rpx;
-		border-radius: 16rpx;
-		background: #fff;
-		border: 1rpx solid #e6e6e6;
 		box-sizing: border-box;
 	}
 
-	.bubble-mine .voice-msg {
-		background: #d9f5de;
-		border-color: #bfe9c6;
-	}
-
 	.voice-msg.playing {
-		color: #63be72;
+		color: #12A89C;
 	}
 
 	.voice-icon {
@@ -937,7 +1170,7 @@
 	.video-wrap {
 		width: 420rpx;
 		max-width: 100%;
-		border-radius: 16rpx;
+		border-radius: 20rpx;
 		overflow: hidden;
 		background: #000;
 	}
@@ -955,11 +1188,12 @@
 		align-items: center;
 		width: 480rpx;
 		max-width: 100%;
-		padding: 18rpx;
-		border-radius: 16rpx;
+		padding: 20rpx;
+		border-radius: 28rpx;
 		background: #fff;
-		border: 1rpx solid #efefef;
+		border: 1rpx solid #EEEFF2;
 		box-sizing: border-box;
+		box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.04);
 	}
 
 	.order-card {
@@ -982,7 +1216,7 @@
 
 	.card-title {
 		font-size: 26rpx;
-		color: #333;
+		color: #1F2329;
 		line-height: 1.4;
 		display: -webkit-box;
 		-webkit-box-orient: vertical;
@@ -999,7 +1233,7 @@
 	.price {
 		font-size: 28rpx;
 		font-weight: 600;
-		color: #ff4746;
+		color: #F2453D;
 	}
 
 	.origin-price {
@@ -1012,13 +1246,13 @@
 	.order-head {
 		font-size: 26rpx;
 		font-weight: 600;
-		color: #333;
+		color: #1F2329;
 	}
 
 	.order-no {
 		margin-top: 8rpx;
 		font-size: 22rpx;
-		color: #888;
+		color: #8A9099;
 		word-break: break-all;
 	}
 
@@ -1041,10 +1275,27 @@
 		flex-shrink: 0;
 	}
 
+	.msg-meta {
+		margin-top: 4rpx;
+		padding: 0 16rpx 0 88rpx;
+		font-size: 22rpx;
+		line-height: 32rpx;
+		color: #8A9099;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.msg-row.mine .msg-meta {
+		padding: 0 88rpx 0 16rpx;
+		text-align: right;
+	}
+
 	.composer {
 		flex-shrink: 0;
-		background: #fff;
-		border-top: 1rpx solid #f0f0f0;
+		background: #F7F7F7;
+		border-top: 1rpx solid #E5E5E5;
 		padding-bottom: env(safe-area-inset-bottom);
 	}
 
@@ -1082,62 +1333,196 @@
 	}
 
 	.record-action.confirm {
-		background: #63be72;
+		background: #12A89C;
 		color: #fff;
 	}
 
 	.input-row {
 		display: flex;
 		align-items: center;
-		padding: 16rpx 20rpx;
+		padding: 16rpx 24rpx;
 	}
 
-	.tool-btn {
-		width: 68rpx;
-		height: 68rpx;
-		border-radius: 50%;
-		background: #f4f5f7;
-		color: #666;
-		font-size: 38rpx;
+	.pending-product {
+		display: flex;
+		align-items: center;
+		margin: 12rpx 24rpx 0;
+		padding: 16rpx 20rpx;
+		border-radius: 20rpx;
+		background: #fff;
+		border: 1rpx solid #EEEFF2;
+		box-sizing: border-box;
+	}
+
+	.pending-thumb {
+		width: 88rpx;
+		height: 88rpx;
+		border-radius: 12rpx;
+		background: #f2f2f2;
+		flex-shrink: 0;
+	}
+
+	.pending-info {
+		flex: 1;
+		min-width: 0;
+		margin-left: 16rpx;
+	}
+
+	.pending-name {
+		font-size: 26rpx;
+		color: #1F2329;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.pending-price {
+		margin-top: 8rpx;
+		font-size: 28rpx;
+		font-weight: 600;
+		color: #F2453D;
+	}
+
+	.pending-send {
+		margin-left: 16rpx;
+		padding: 12rpx 24rpx;
+		border-radius: 30rpx;
+		background: #12A89C;
+		color: #fff;
+		font-size: 24rpx;
+		flex-shrink: 0;
+	}
+
+	.pending-send.disabled {
+		background: #8FD6CF;
+	}
+
+	.icon-btn {
+		width: 72rpx;
+		height: 72rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		flex-shrink: 0;
+		color: #4E5561;
+	}
+
+	.icon-glyph {
+		font-size: 48rpx;
+		color: #4E5561;
+	}
+
+	.icon-glyph.active {
+		color: #12A89C;
+	}
+
+	.voice-btn {
+		width: 44rpx;
+		height: 44rpx;
+		border-radius: 50%;
+		border: 2rpx solid #4E5561;
+		color: #4E5561;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		font-size: 24rpx;
+		box-sizing: border-box;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+
+	.voice-btn.active {
+		border-color: #12A89C;
+		color: #12A89C;
+	}
+
+	.voice-btn.cancel {
+		border-color: #F2453D;
+		color: #F2453D;
+	}
+
+	.voice-hint {
+		position: fixed;
+		left: 50%;
+		bottom: 240rpx;
+		transform: translateX(-50%);
+		z-index: 1500;
+		min-width: 300rpx;
+		padding: 28rpx 32rpx;
+		border-radius: 24rpx;
+		background: rgba(31, 35, 41, 0.86);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		box-sizing: border-box;
+	}
+
+	.voice-hint-wave {
+		width: 88rpx;
+		height: 88rpx;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, 0.16);
+		color: #fff;
+		font-size: 40rpx;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.voice-hint-wave.cancel {
+		background: #F2453D;
+	}
+
+	.voice-hint-text {
+		margin-top: 18rpx;
+		font-size: 24rpx;
+		color: #fff;
+	}
+
+	.voice-hint-time {
+		margin-top: 8rpx;
+		font-size: 22rpx;
+		color: rgba(255, 255, 255, 0.7);
 	}
 
 	.msg-input {
 		flex: 1;
-		height: 68rpx;
-		min-height: 68rpx;
-		margin: 0 14rpx;
-		padding: 0 22rpx;
-		border-radius: 34rpx;
-		background: #f4f5f7;
-		font-size: 28rpx;
-		color: #333;
+		min-width: 0;
+		height: 72rpx;
+		min-height: 72rpx;
+		margin: 0 12rpx;
+		padding: 0 24rpx;
+		border-radius: 16rpx;
+		background: #fff;
+		border: 1rpx solid #E5E5E5;
+		font-size: 30rpx;
+		color: #1F2329;
 		box-sizing: border-box;
 	}
 
+	.msg-input-placeholder {
+		color: #8A9099;
+		font-size: 30rpx;
+	}
+
 	.send-btn {
-		padding: 0 28rpx;
-		height: 68rpx;
-		line-height: 68rpx;
-		border-radius: 34rpx;
-		background: #63be72;
+		padding: 0 24rpx;
+		height: 64rpx;
+		line-height: 64rpx;
+		border-radius: 32rpx;
+		background: #12A89C;
 		color: #fff;
 		font-size: 26rpx;
 		flex-shrink: 0;
-	}
-
-	.send-btn.disabled {
-		background: #b9e3c0;
+		margin-right: 8rpx;
 	}
 
 	.tool-panel {
 		display: flex;
 		flex-wrap: wrap;
-		padding: 10rpx 20rpx 20rpx;
-		border-top: 1rpx solid #f3f3f3;
+		padding: 32rpx 32rpx 12rpx;
+		border-top: 1rpx solid #E5E5E5;
+		background: #F7F7F7;
 	}
 
 	.tool-item {
@@ -1145,27 +1530,34 @@
 		display: flex;
 		flex-direction: column;
 		align-items: center;
-		padding: 16rpx 0;
-		font-size: 22rpx;
-		color: #666;
+		margin-bottom: 30rpx;
 	}
 
 	.tool-icon {
-		width: 84rpx;
-		height: 84rpx;
-		border-radius: 20rpx;
-		background: #f4f5f7;
-		color: #555;
-		font-size: 34rpx;
+		width: 112rpx;
+		height: 108rpx;
+		border-radius: 30rpx;
+		background: #fff;
+		border: 1rpx solid #EEEFF2;
+		box-shadow: 0 6rpx 16rpx rgba(18, 168, 156, 0.06);
+		color: #1F2329;
+		font-size: 52rpx;
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		margin-bottom: 10rpx;
+		box-sizing: border-box;
+	}
+
+	.tool-label {
+		margin-top: 16rpx;
+		font-size: 26rpx;
+		color: #8A9099;
 	}
 
 	.emoji-panel {
-		border-top: 1rpx solid #f3f3f3;
+		border-top: 1rpx solid #E5E5E5;
 		height: 420rpx;
+		background: #EDEDED;
 	}
 
 	.emoji-scroll {
@@ -1224,7 +1616,7 @@
 	.sheet-title {
 		font-size: 30rpx;
 		font-weight: 600;
-		color: #333;
+		color: #1F2329;
 	}
 
 	.sheet-close {
@@ -1287,14 +1679,14 @@
 
 	.sheet-name {
 		font-size: 26rpx;
-		color: #333;
+		color: #1F2329;
 		line-height: 1.4;
 	}
 
 	.sheet-price {
 		margin-top: 8rpx;
 		font-size: 28rpx;
-		color: #ff4746;
+		color: #F2453D;
 		font-weight: 600;
 	}
 

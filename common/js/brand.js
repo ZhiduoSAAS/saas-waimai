@@ -36,8 +36,8 @@ export function loadBrand(force = false) {
 			service_phone: data.service_phone || '',
 			company: data.company || '',
 			about: data.about || '',
-			kf_url: data.kf_url || '',
-			kf_corp_id: data.kf_corp_id || '',
+			kf_url: String(data.kf_url || '').trim(),
+			kf_corp_id: String(data.kf_corp_id || '').trim(),
 			share_days: Number(data.share_days || 7),
 			share_type: Number(data.share_type || 1),
 			share_value: Number(data.share_value || 0)

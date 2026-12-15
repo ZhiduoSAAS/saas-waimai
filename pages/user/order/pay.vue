@@ -95,16 +95,6 @@
 				return Math.max(0, Number(this.pay_price || 0))
 			}
 		},
-		onShow() {
-			if (this.is_pay == 1) {
-				toast("订单已完成支付")
-				setTimeout(() => {
-					uni.reLaunch({
-						url: '/pages/user/order/index?status=待发货'
-					})
-				}, 800)
-			}
-		},
 		onLoad(e) {
 			this.oid = e.oid
 			this.pay_end = Number(e.payend) || 0
@@ -208,11 +198,13 @@
 				uni.hideLoading()
 				this.is_pay = 1
 				toast('支付成功')
-				setTimeout(() => {
-					uni.reLaunch({
-						url: '/pages/user/order/index?status=待发货'
-					})
-				}, 1200)
+				// toast 不阻塞，直接跳转订单详情
+				this.toDetail()
+			},
+			toDetail() {
+				uni.redirectTo({
+					url: '/pages/user/order/detail?oid=' + encodeURIComponent(this.oid || '')
+				})
 			},
 			wx_mp_h5_pay(data) {
 				wx.config({

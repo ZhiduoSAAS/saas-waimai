@@ -3,7 +3,7 @@
 		<view class="status-card">
 			<view class="state">{{ order.state_text || '订单详情' }}</view>
 			<view class="sub" v-if="order.delivery && order.delivery.status_text">配送进度：{{ order.delivery.status_text }}</view>
-			<view class="sub" v-if="order.refund_text">退款状态：{{ order.refund_text }}</view>
+			<view class="sub" v-if="refundText">退款状态：{{ refundText }}</view>
 			<view class="rider-line" v-if="order.delivery && order.delivery.rider_name">
 				<view class="rider-text">
 					<text class="rider-name">{{ order.delivery.rider_name }}</text>
@@ -33,10 +33,19 @@
 				</view>
 				<view class="store-main">
 					<view class="store-name">{{ order.store.name }}</view>
-					<view class="store-address" v-if="order.store.address">{{ order.store.address }}</view>
+					<view class="store-address" v-if="order.store.address">
+						<u-icon name="map" size="13" color="#999"></u-icon>
+						<text>{{ order.store.address }}</text>
+					</view>
 					<view class="store-meta">
-						<text class="tag" v-if="order.store.business_hours">{{ order.store.business_hours }}</text>
-						<text class="store-phone" v-if="order.store.phone" @click="callStore">{{ order.store.phone }}</text>
+						<view class="tag" v-if="order.store.business_hours">
+							<u-icon name="clock" size="12" color="#666"></u-icon>
+							<text>{{ order.store.business_hours }}</text>
+						</view>
+						<view class="store-phone" v-if="order.store.phone" @click="callStore">
+							<u-icon name="phone" size="13" color="#63be72"></u-icon>
+							<text>{{ order.store.phone }}</text>
+						</view>
 					</view>
 				</view>
 			</view>
@@ -68,20 +77,29 @@
 		</view>
 
 		<view class="card" v-if="order.goods && order.goods.length">
-			<view class="goods-item" v-for="(g,i) in order.goods" :key="i">
-				<image :src="g.image" mode="aspectFill"></image>
-				<view class="info">
-					<view class="name">{{ g.name }}</view>
-					<view class="sku">{{ skuLabel(g) }}</view>
-					<view class="row-bottom">
-						<view class="price-wrap">
-							<text class="price">￥{{ fee(g.price) }}</text>
-							<text class="origin" v-if="showOrigin(g)">￥{{ fee(g.origin_price) }}</text>
+			<block v-for="(g,i) in order.goods" :key="i">
+				<view class="goods-item">
+					<image :src="g.image" mode="aspectFill"></image>
+					<view class="info">
+						<view class="name">{{ g.name }}</view>
+						<view class="sku">{{ skuLabel(g) }}</view>
+						<view class="row-bottom">
+							<view class="price-wrap">
+								<text class="price">￥{{ fee(g.price) }}</text>
+								<text class="origin" v-if="showOrigin(g)">￥{{ fee(g.origin_price) }}</text>
+							</view>
+							<view class="num">x {{ g.num }}</view>
 						</view>
-						<view class="num">x {{ g.num }}</view>
 					</view>
 				</view>
-			</view>
+				<view class="live-row" v-if="liveImages(g).length">
+					<text class="live-label">实拍图</text>
+					<view class="live-list">
+						<image v-for="(img,j) in liveImages(g)" :key="j" :src="img" mode="aspectFill"
+							@click="previewLive(g, j)"></image>
+					</view>
+				</view>
+			</block>
 		</view>
 
 		<view class="card">
@@ -155,6 +173,10 @@
 			isPickup() {
 				return Number(this.order.delivery_type) === 1
 			},
+			refundText() {
+				const text = this.order.refund_text || ''
+				return text === '已退款' ? '已原路退回' : text
+			},
 			deliveryEvents() {
 				const d = this.order.delivery || {}
 				const list = []
@@ -206,6 +228,19 @@
 			},
 			showOrigin(good) {
 				return Number(good.origin_price || 0) > Number(good.price || 0)
+			},
+			liveImages(good) {
+				const raw = (good && good.live_images) || []
+				if (Array.isArray(raw)) return raw.filter(Boolean)
+				return String(raw).split(',').map(url => url.trim()).filter(Boolean)
+			},
+			previewLive(good, index) {
+				const urls = this.liveImages(good)
+				if (!urls.length) return
+				uni.previewImage({
+					urls,
+					current: index || 0
+				})
 			},
 			skuLabel(item) {
 				return skuText(item)
@@ -427,6 +462,12 @@
 		font-size: 24rpx;
 		color: #999;
 		line-height: 1.5;
+		display: flex;
+		align-items: center;
+
+		text {
+			margin-left: 6rpx;
+		}
 	}
 
 	.store-meta {
@@ -441,12 +482,39 @@
 		border-radius: 8rpx;
 		font-size: 22rpx;
 		color: #666;
+		display: inline-flex;
+		align-items: center;
+
+		text {
+			margin-left: 6rpx;
+		}
 	}
 
 	.store-phone {
 		margin-left: 20rpx;
 		font-size: 24rpx;
 		color: #63be72;
+		display: inline-flex;
+		align-items: center;
+
+		text {
+			margin-left: 6rpx;
+		}
+	}
+
+	.store-address,
+	.tag,
+	.store-phone {
+		u-icon {
+			display: inline-flex;
+			align-items: center;
+			vertical-align: middle;
+			line-height: 1;
+		}
+
+		text {
+			line-height: 1;
+		}
 	}
 
 	.muted {
@@ -454,6 +522,38 @@
 		color: #999;
 		margin-top: 6rpx;
 		line-height: 1.5;
+	}
+
+	.live-row {
+		display: flex;
+		align-items: flex-start;
+		padding: 16rpx 0 20rpx;
+		border-top: 1rpx solid #f5f5f5;
+	}
+
+	.live-label {
+		flex-shrink: 0;
+		width: 96rpx;
+		font-size: 24rpx;
+		color: #999;
+		line-height: 96rpx;
+	}
+
+	.live-list {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-wrap: wrap;
+		margin-right: -12rpx;
+
+		image {
+			width: 96rpx;
+			height: 96rpx;
+			border-radius: 8rpx;
+			margin-right: 12rpx;
+			margin-bottom: 12rpx;
+			flex-shrink: 0;
+		}
 	}
 
 	.rider {

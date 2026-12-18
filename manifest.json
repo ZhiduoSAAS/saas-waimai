@@ -50,7 +50,7 @@
     "quickapp" : {},
     /* 小程序特有相关 */
     "mp-weixin" : {
-        "appid" : "wxaac2ce9cbb32f8b1",
+        "appid" : "wx08d31c6dd9449b94",
         "setting" : {
             "urlCheck" : false,
             "es6" : false,
